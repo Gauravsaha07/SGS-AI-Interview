@@ -98,9 +98,9 @@ const InterviewSessionPage = () => {
 
   if (loading) {
     return (
-      <div className="flex-1 flex items-center justify-center p-8 text-slate-400">
+      <div className="flex-1 flex items-center justify-center p-8 text-stone-500">
         <div className="text-center space-y-4">
-          <div className="w-12 h-12 rounded-full border-4 border-indigo-500 border-t-transparent animate-spin mx-auto"></div>
+          <div className="w-12 h-12 rounded-full border-4 border-blue-600 border-t-transparent animate-spin mx-auto"></div>
           <p className="text-sm font-semibold">Loading AI Interview Session...</p>
         </div>
       </div>
@@ -109,11 +109,11 @@ const InterviewSessionPage = () => {
 
   if (error) {
     return (
-      <div className="max-w-xl mx-auto my-12 p-8 bg-slate-900 rounded-3xl border border-rose-500/30 text-center space-y-4">
-        <AlertCircle className="w-12 h-12 text-rose-400 mx-auto" />
-        <h2 className="text-xl font-bold text-white">Interview Session Error</h2>
-        <p className="text-xs text-slate-400">{error}</p>
-        <Link to="/dashboard" className="inline-block px-4 py-2 bg-slate-800 text-white rounded-xl text-xs font-semibold">
+      <div className="max-w-xl mx-auto my-12 p-8 bg-white rounded-2xl border border-rose-200/90 shadow-sm text-center space-y-4">
+        <AlertCircle className="w-12 h-12 text-rose-600 mx-auto" />
+        <h2 className="text-xl font-bold text-stone-950">Interview Session Error</h2>
+        <p className="text-xs text-stone-600">{error}</p>
+        <Link to="/dashboard" className="inline-block px-5 py-2.5 bg-stone-900 hover:bg-blue-600 text-white rounded-xl text-xs font-semibold transition-colors">
           Return to Dashboard
         </Link>
       </div>
@@ -123,34 +123,34 @@ const InterviewSessionPage = () => {
   if (finalSummary && !showReviewModal) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-12">
-        <div className="bg-slate-900/90 p-8 sm:p-12 rounded-3xl border border-slate-800 shadow-2xl backdrop-blur-xl text-center space-y-8">
+        <div className="bg-white p-8 sm:p-12 rounded-2xl border border-stone-200/90 shadow-sm text-center space-y-8">
           
-          <div className="w-20 h-20 rounded-3xl bg-gradient-to-tr from-amber-500 to-indigo-600 flex items-center justify-center mx-auto shadow-2xl shadow-indigo-500/30">
-            <Trophy className="w-10 h-10 text-white" />
+          <div className="w-16 h-16 rounded-2xl bg-stone-900 flex items-center justify-center mx-auto shadow-sm">
+            <Trophy className="w-8 h-8 text-amber-400" />
           </div>
 
           <div className="space-y-2">
-            <h1 className="text-3xl font-extrabold text-white tracking-tight">
+            <h1 className="text-3xl font-extrabold text-stone-950 tracking-tight">
               Interview Practice Completed!
             </h1>
-            <p className="text-sm text-slate-400">
-              Role: <strong className="text-slate-200">{interview.jobTitle}</strong> &bull; Sector: <strong className="text-slate-200">{interview.jobField}</strong>
+            <p className="text-sm text-stone-600">
+              Role: <strong className="text-stone-900">{interview.jobTitle}</strong> &bull; Sector: <strong className="text-stone-900">{interview.jobField}</strong>
             </p>
           </div>
 
-          <div className="p-6 rounded-3xl bg-slate-950/80 border border-slate-800 inline-block max-w-sm mx-auto w-full">
-            <div className="text-xs uppercase tracking-widest text-slate-400 font-semibold mb-1">Overall Composite Score</div>
-            <div className="text-5xl font-black bg-gradient-to-r from-amber-300 via-emerald-400 to-cyan-400 bg-clip-text text-transparent">
+          <div className="p-6 rounded-2xl bg-stone-50 border border-stone-200/90 inline-block max-w-sm mx-auto w-full">
+            <div className="text-[11px] uppercase tracking-[0.14em] text-stone-400 font-bold mb-1">Overall Composite Score</div>
+            <div className="text-5xl font-black text-blue-600 tabular-nums">
               {finalSummary.overallScore} / 100
             </div>
           </div>
 
-          <div className="p-6 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 text-left space-y-2">
-            <h4 className="text-xs font-bold text-indigo-300 uppercase tracking-wider flex items-center gap-2">
-              <Sparkles className="w-4 h-4" />
+          <div className="p-6 rounded-2xl bg-blue-50/70 border border-blue-200/80 text-left space-y-2">
+            <h4 className="text-xs font-bold text-blue-700 uppercase tracking-wider flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-blue-600" />
               AI Performance Feedback Summary
             </h4>
-            <p className="text-sm text-slate-300 leading-relaxed">
+            <p className="text-sm text-stone-700 leading-relaxed">
               {finalSummary.overallFeedback}
             </p>
           </div>
@@ -158,14 +158,14 @@ const InterviewSessionPage = () => {
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
             <Link
               to="/history"
-              className="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-lg shadow-indigo-600/30 flex items-center justify-center gap-2 transition-all hover:scale-105"
+              className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-stone-900 hover:bg-blue-600 text-white font-semibold text-xs shadow-sm flex items-center justify-center gap-2 transition-all"
             >
               <CheckCircle2 className="w-4 h-4" />
               View Full Word-for-Word Transcript
             </Link>
             <Link
               to="/dashboard"
-              className="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs border border-slate-700 transition-all"
+              className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-white hover:bg-stone-100 text-stone-800 border border-stone-200/90 shadow-sm font-semibold text-xs transition-all"
             >
               Back to Dashboard
             </Link>
@@ -179,23 +179,23 @@ const InterviewSessionPage = () => {
   return (
     <div className="max-w-4xl mx-auto px-4 py-8 space-y-6">
       
-      <div className="flex items-center justify-between bg-slate-900/60 p-4 rounded-2xl border border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-stone-200/90 shadow-sm">
         <div>
-          <div className="text-xs font-bold text-indigo-400 uppercase tracking-wider">
+          <div className="text-xs font-bold text-blue-600 uppercase tracking-wider">
             {interview.jobField} &bull; {interview.jobTitle}
           </div>
-          <div className="text-xs text-slate-400">
+          <div className="text-xs text-stone-500 mt-0.5">
             {interview.difficulty} difficulty &bull; {interview.interviewType}
           </div>
         </div>
 
         <div className="flex items-center gap-3">
-          <div className="text-xs font-bold text-slate-300">
-            Question <span className="text-indigo-400 font-extrabold text-base">{currentQuestionIndex + 1}</span> of {totalQuestions}
+          <div className="text-xs font-bold text-stone-700 tabular-nums">
+            Question <span className="text-blue-600 font-extrabold text-base">{currentQuestionIndex + 1}</span> of {totalQuestions}
           </div>
-          <div className="w-24 bg-slate-950 h-2 rounded-full overflow-hidden border border-slate-800">
+          <div className="w-24 bg-stone-100 h-2 rounded-full overflow-hidden border border-stone-200/70">
             <div
-              className="bg-indigo-500 h-full transition-all duration-300"
+              className="bg-blue-600 h-full transition-all duration-300"
               style={{ width: `${((currentQuestionIndex + 1) / totalQuestions) * 100}%` }}
             ></div>
           </div>
@@ -203,24 +203,24 @@ const InterviewSessionPage = () => {
       </div>
 
       {isTransitioning && (
-        <div className="p-6 rounded-2xl bg-indigo-600/20 border border-indigo-500/40 text-center animate-pulse space-y-2">
-          <Sparkles className="w-6 h-6 text-indigo-400 mx-auto" />
-          <p className="text-sm font-bold text-indigo-200 italic">
+        <div className="p-6 rounded-2xl bg-blue-50 border border-blue-200/80 text-center animate-pulse space-y-2">
+          <Sparkles className="w-6 h-6 text-blue-600 mx-auto" />
+          <p className="text-sm font-bold text-blue-700 italic">
             "Okay, let's move to the next question..."
           </p>
         </div>
       )}
 
       {!isTransitioning && currentQuestion && (
-        <div className="bg-slate-900/80 p-8 rounded-3xl border border-slate-800 shadow-2xl backdrop-blur-xl space-y-6">
+        <div className="bg-white p-6 sm:p-8 rounded-2xl border border-stone-200/90 shadow-sm space-y-6">
           
           <div className="space-y-3">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 text-xs font-bold">
-              <MessageSquareQuote className="w-4 h-4 text-indigo-400" />
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-stone-50 border border-stone-200/90 text-blue-600 text-xs font-bold">
+              <MessageSquareQuote className="w-4 h-4 text-blue-600" />
               AI Interviewer Question #{currentQuestion.questionNumber}
             </div>
 
-            <h2 className="text-xl sm:text-2xl font-bold text-white leading-relaxed">
+            <h2 className="text-xl sm:text-2xl font-bold text-stone-950 leading-relaxed">
               {currentQuestion.question}
             </h2>
           </div>
@@ -228,8 +228,8 @@ const InterviewSessionPage = () => {
           <form onSubmit={handleSubmitAnswer} className="space-y-4">
             
             <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <label className="block text-xs font-bold text-slate-300">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="block text-xs font-bold text-stone-700">
                   Your Answer
                 </label>
                 <VoiceInput onTranscript={setAnswerText} textValue={answerText} />
@@ -241,7 +241,7 @@ const InterviewSessionPage = () => {
                 value={answerText}
                 onChange={(e) => setAnswerText(e.target.value)}
                 placeholder="Type your answer here, or click 'Voice Input' above to dictate using your microphone..."
-                className="w-full p-4 bg-slate-950/90 border border-slate-800 rounded-2xl text-slate-100 text-sm placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all leading-relaxed"
+                className="w-full p-4 bg-stone-50 focus:bg-white border border-stone-200/90 rounded-xl text-stone-950 text-sm placeholder-stone-400 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 transition-all leading-relaxed"
               />
             </div>
 
@@ -249,7 +249,7 @@ const InterviewSessionPage = () => {
               <button
                 type="submit"
                 disabled={submitting || !answerText.trim()}
-                className="px-8 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white font-bold text-xs shadow-lg shadow-indigo-600/30 flex items-center gap-2 transition-all hover:scale-105"
+                className="px-7 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-white font-semibold text-xs shadow-sm shadow-blue-600/20 flex items-center gap-2 transition-all"
               >
                 {submitting ? (
                   <span>Evaluating Answer with Gemini...</span>
@@ -267,51 +267,51 @@ const InterviewSessionPage = () => {
       )}
 
       {showReviewModal && reviewData && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-fade-in">
-          <div className="max-w-2xl w-full bg-slate-900 border border-slate-800 rounded-3xl p-8 shadow-2xl space-y-6 max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/45 backdrop-blur-sm animate-fade-in">
+          <div className="max-w-2xl w-full bg-white border border-stone-200/90 rounded-2xl p-6 sm:p-8 shadow-2xl space-y-6 max-h-[90vh] overflow-y-auto">
             
-            <div className="flex items-center justify-between border-b border-slate-800 pb-4">
-              <div className="flex items-center gap-2 text-indigo-400 font-bold text-sm">
+            <div className="flex items-center justify-between border-b border-stone-100 pb-4">
+              <div className="flex items-center gap-2 text-blue-600 font-bold text-sm">
                 <Sparkles className="w-5 h-5" />
                 AI Answer Review
               </div>
-              <div className="px-3 py-1 rounded-xl bg-indigo-500/20 text-indigo-300 font-extrabold text-xs border border-indigo-500/30">
+              <div className="px-3.5 py-1 rounded-full bg-blue-50 text-blue-700 font-extrabold text-xs border border-blue-200/80 tabular-nums">
                 Score: {reviewData.score} / 100
               </div>
             </div>
 
             <div className="space-y-4 text-xs">
               
-              <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 space-y-1">
-                <div className="font-bold text-emerald-400 flex items-center gap-2">
+              <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200/80 space-y-1">
+                <div className="font-bold text-emerald-700 flex items-center gap-2">
                   <Check className="w-4 h-4" />
                   What Was Good (Strengths)
                 </div>
-                <p className="text-slate-300 leading-relaxed">{reviewData.strengths}</p>
+                <p className="text-stone-700 leading-relaxed">{reviewData.strengths}</p>
               </div>
 
-              <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/20 space-y-1">
-                <div className="font-bold text-amber-400 flex items-center gap-2">
-                  <AlertCircle className="w-4 h-4" />
+              <div className="p-4 rounded-xl bg-amber-50 border border-amber-200/80 space-y-1">
+                <div className="font-bold text-amber-800 flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 text-amber-600" />
                   What Was Missing / Improvement Areas
                 </div>
-                <p className="text-slate-300 leading-relaxed">{reviewData.missing}</p>
+                <p className="text-stone-700 leading-relaxed">{reviewData.missing}</p>
               </div>
 
-              <div className="p-4 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 space-y-1">
-                <div className="font-bold text-indigo-300 flex items-center gap-2">
+              <div className="p-4 rounded-xl bg-blue-50 border border-blue-200/80 space-y-1">
+                <div className="font-bold text-blue-700 flex items-center gap-2">
                   <Lightbulb className="w-4 h-4" />
                   A Better Way to Answer
                 </div>
-                <p className="text-slate-300 leading-relaxed italic">{reviewData.betterAnswer}</p>
+                <p className="text-stone-700 leading-relaxed italic">{reviewData.betterAnswer}</p>
               </div>
 
             </div>
 
-            <div className="pt-2 border-t border-slate-800 flex justify-end">
+            <div className="pt-2 border-t border-stone-100 flex justify-end">
               <button
                 onClick={handleNextQuestionTransition}
-                className="w-full sm:w-auto px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-lg flex items-center justify-center gap-2 transition-all"
+                className="w-full sm:w-auto px-6 py-3 rounded-xl bg-stone-900 hover:bg-blue-600 text-white font-semibold text-xs shadow-sm flex items-center justify-center gap-2 transition-all"
               >
                 <span>Okay, let's move to the next question</span>
                 <ArrowRight className="w-4 h-4" />

@@ -216,20 +216,20 @@ const AdminDashboard = () => {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
 
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-800 pb-6">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-stone-200/90 pb-6">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 text-xs font-semibold mb-2">
-            <ShieldCheck className="w-3.5 h-3.5" />
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-stone-200/90 text-blue-600 text-[11px] font-bold uppercase tracking-[0.14em] mb-2 shadow-sm">
+            <ShieldCheck className="w-3.5 h-3.5 text-blue-600" />
             Admin Operations Panel
           </div>
-          <h1 className="text-3xl font-extrabold text-white tracking-tight">
+          <h1 className="text-3xl font-extrabold text-stone-950 tracking-tight">
             Platform Statistics &amp; Credit Queue
           </h1>
         </div>
 
         <Link
           to="/admin/ai-assistant"
-          className="px-5 py-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-bold text-xs shadow-lg shadow-emerald-600/30 flex items-center gap-2 transition-all hover:scale-105"
+          className="px-5 py-3 rounded-xl bg-stone-900 hover:bg-blue-600 text-white font-semibold text-xs shadow-sm flex items-center gap-2 transition-all"
         >
           <Bot className="w-4 h-4" />
           <span>Ask Admin AI Assistant</span>
@@ -239,46 +239,54 @@ const AdminDashboard = () => {
       {stats && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
 
-          <div className="bg-slate-900/80 p-5 rounded-3xl border border-slate-800 space-y-2">
-            <div className="flex items-center justify-between text-slate-400 text-xs font-semibold">
+          <div className="bg-white p-5 rounded-2xl border border-stone-200/90 shadow-sm space-y-2.5">
+            <div className="flex items-center justify-between text-stone-500 text-xs font-semibold">
               <span>Total Registered Users</span>
-              <Users className="w-4 h-4 text-indigo-400" />
+              <div className="w-8 h-8 rounded-xl bg-blue-50 border border-blue-200/80 flex items-center justify-center">
+                <Users className="w-4 h-4 text-blue-600" />
+              </div>
             </div>
-            <div className="text-3xl font-black text-white">{stats.totalUsers}</div>
-            <div className="text-[10px] text-slate-400">
-              Candidates: <strong className="text-slate-200">{stats.totalCandidates}</strong> &bull; Admins: <strong className="text-slate-200">{stats.totalAdmins}</strong>
+            <div className="text-3xl font-black text-stone-950 tabular-nums">{stats.totalUsers}</div>
+            <div className="text-[11px] text-stone-500 tabular-nums">
+              Candidates: <strong className="text-stone-900">{stats.totalCandidates}</strong> &bull; Admins: <strong className="text-stone-900">{stats.totalAdmins}</strong>
             </div>
           </div>
 
-          <div className="bg-slate-900/80 p-5 rounded-3xl border border-slate-800 space-y-2">
-            <div className="flex items-center justify-between text-slate-400 text-xs font-semibold">
+          <div className="bg-white p-5 rounded-2xl border border-stone-200/90 shadow-sm space-y-2.5">
+            <div className="flex items-center justify-between text-stone-500 text-xs font-semibold">
               <span>Interviews Conducted</span>
-              <Award className="w-4 h-4 text-cyan-400" />
+              <div className="w-8 h-8 rounded-xl bg-stone-100 border border-stone-200/80 flex items-center justify-center">
+                <Award className="w-4 h-4 text-stone-800" />
+              </div>
             </div>
-            <div className="text-3xl font-black text-white">{stats.totalInterviews}</div>
-            <div className="text-[10px] text-slate-400">
-              Completed: <strong className="text-emerald-400">{stats.completedInterviews}</strong> &bull; In-Progress: <strong className="text-amber-300">{stats.inProgressInterviews}</strong>
+            <div className="text-3xl font-black text-stone-950 tabular-nums">{stats.totalInterviews}</div>
+            <div className="text-[11px] text-stone-500 tabular-nums">
+              Completed: <strong className="text-emerald-600">{stats.completedInterviews}</strong> &bull; In-Progress: <strong className="text-amber-700">{stats.inProgressInterviews}</strong>
             </div>
           </div>
 
-          <div className="bg-slate-900/80 p-5 rounded-3xl border border-slate-800 space-y-2">
-            <div className="flex items-center justify-between text-slate-400 text-xs font-semibold">
+          <div className="bg-white p-5 rounded-2xl border border-stone-200/90 shadow-sm space-y-2.5">
+            <div className="flex items-center justify-between text-stone-500 text-xs font-semibold">
               <span>Credit Requests</span>
-              <ShoppingBag className="w-4 h-4 text-amber-400" />
+              <div className="w-8 h-8 rounded-xl bg-amber-50 border border-amber-200/80 flex items-center justify-center">
+                <ShoppingBag className="w-4 h-4 text-amber-600" />
+              </div>
             </div>
-            <div className="text-3xl font-black text-white">{stats.totalCreditRequests}</div>
-            <div className="text-[10px] text-slate-400">
-              Pending: <strong className="text-amber-300">{stats.pendingCreditRequests}</strong> &bull; Approved: <strong className="text-emerald-400">{stats.approvedCreditRequests}</strong>
+            <div className="text-3xl font-black text-stone-950 tabular-nums">{stats.totalCreditRequests}</div>
+            <div className="text-[11px] text-stone-500 tabular-nums">
+              Pending: <strong className="text-amber-700">{stats.pendingCreditRequests}</strong> &bull; Approved: <strong className="text-emerald-600">{stats.approvedCreditRequests}</strong>
             </div>
           </div>
 
-          <div className="bg-slate-900/80 p-5 rounded-3xl border border-slate-800 space-y-2">
-            <div className="flex items-center justify-between text-slate-400 text-xs font-semibold">
+          <div className="bg-white p-5 rounded-2xl border border-stone-200/90 shadow-sm space-y-2.5">
+            <div className="flex items-center justify-between text-stone-500 text-xs font-semibold">
               <span>Credits Distributed</span>
-              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+              <div className="w-8 h-8 rounded-xl bg-emerald-50 border border-emerald-200/80 flex items-center justify-center">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+              </div>
             </div>
-            <div className="text-3xl font-black text-emerald-400">{stats.totalCreditsDistributed}</div>
-            <div className="text-[10px] text-slate-400">
+            <div className="text-3xl font-black text-blue-600 tabular-nums">{stats.totalCreditsDistributed}</div>
+            <div className="text-[11px] text-stone-500">
               Approved purchases overall
             </div>
           </div>
@@ -286,25 +294,25 @@ const AdminDashboard = () => {
         </div>
       )}
 
-      <div className="bg-slate-900/80 rounded-3xl border border-slate-800 overflow-hidden shadow-2xl space-y-4 p-6">
+      <div className="bg-white rounded-2xl border border-stone-200/90 overflow-hidden shadow-sm space-y-4 p-6">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <h2 className="text-lg font-bold text-white">Credit Recharge Requests Queue</h2>
+          <h2 className="text-lg font-bold text-stone-950">Credit Recharge Requests Queue</h2>
 
-          <div className="flex items-center gap-2 bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs">
+          <div className="flex items-center gap-1.5 bg-stone-100 p-1 rounded-xl border border-stone-200/90 text-xs">
             <button
               onClick={() => setFilterStatus("pending")}
-              className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${filterStatus === "pending"
-                  ? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
-                  : "text-slate-400 hover:text-white"
+              className={`px-3.5 py-1.5 rounded-lg font-semibold transition-all tabular-nums ${filterStatus === "pending"
+                  ? "bg-white text-stone-950 shadow-sm"
+                  : "text-stone-500 hover:text-stone-950"
                 }`}
             >
               Pending ({stats?.pendingCreditRequests || 0})
             </button>
             <button
               onClick={() => setFilterStatus("all")}
-              className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${filterStatus === "all"
-                  ? "bg-indigo-600 text-white"
-                  : "text-slate-400 hover:text-white"
+              className={`px-3.5 py-1.5 rounded-lg font-semibold transition-all ${filterStatus === "all"
+                  ? "bg-stone-900 text-white shadow-sm"
+                  : "text-stone-500 hover:text-stone-950"
                 }`}
             >
               All Requests
@@ -313,17 +321,17 @@ const AdminDashboard = () => {
         </div>
 
         {loading ? (
-          <div className="p-8 text-center text-slate-400 text-xs animate-pulse">
+          <div className="p-8 text-center text-stone-500 text-xs animate-pulse">
             Loading credit requests queue...
           </div>
         ) : creditRequests.length === 0 ? (
-          <div className="p-8 text-center text-slate-400 text-xs">
+          <div className="p-8 text-center text-stone-500 text-xs">
             No credit requests found for status "{filterStatus}".
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs text-slate-300">
-              <thead className="bg-slate-950 text-slate-400 uppercase tracking-wider font-bold border-b border-slate-800">
+            <table className="w-full text-left text-xs text-stone-600">
+              <thead className="bg-stone-50 text-stone-500 uppercase tracking-wider font-bold border-b border-stone-200/90">
                 <tr>
                   <th className="p-3">Candidate</th>
                   <th className="p-3">Contact</th>
@@ -334,35 +342,35 @@ const AdminDashboard = () => {
                   <th className="p-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/60">
+              <tbody className="divide-y divide-stone-100">
                 {creditRequests.map((reqItem) => (
-                  <tr key={reqItem._id} className="hover:bg-slate-800/30 transition-colors">
+                  <tr key={reqItem._id} className="hover:bg-stone-50/80 transition-colors">
                     <td className="p-3">
-                      <div className="font-bold text-white">{reqItem.user?.name}</div>
-                      <div className="text-[10px] text-slate-400">{reqItem.user?.qualification}</div>
+                      <div className="font-bold text-stone-950">{reqItem.user?.name}</div>
+                      <div className="text-[10px] text-stone-500">{reqItem.user?.qualification}</div>
                     </td>
-                    <td className="p-3 text-slate-400">
+                    <td className="p-3 text-stone-500">
                       <div>{reqItem.user?.email}</div>
                       <div>{reqItem.user?.phone}</div>
                     </td>
-                    <td className="p-3 font-bold text-amber-300">
+                    <td className="p-3 font-bold text-blue-600 tabular-nums">
                       {reqItem.packageSelected} ({reqItem.creditsRequested} Credits)
                     </td>
-                    <td className="p-3 font-semibold">₹{reqItem.amount}</td>
-                    <td className="p-3 text-slate-400">{new Date(reqItem.createdAt).toLocaleDateString()}</td>
+                    <td className="p-3 font-semibold text-stone-800 tabular-nums">₹{reqItem.amount}</td>
+                    <td className="p-3 text-stone-500 tabular-nums">{new Date(reqItem.createdAt).toLocaleDateString()}</td>
                     <td className="p-3">
                       {reqItem.status === "approved" && (
-                        <span className="px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 font-bold border border-emerald-500/20 inline-flex items-center gap-1">
+                        <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-bold border border-emerald-200/80 inline-flex items-center gap-1">
                           <CheckCircle2 className="w-3.5 h-3.5" /> Approved
                         </span>
                       )}
                       {reqItem.status === "rejected" && (
-                        <span className="px-2.5 py-1 rounded-full bg-rose-500/10 text-rose-400 font-bold border border-rose-500/20 inline-flex items-center gap-1">
+                        <span className="px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 font-bold border border-rose-200/80 inline-flex items-center gap-1">
                           <XCircle className="w-3.5 h-3.5" /> Rejected
                         </span>
                       )}
                       {reqItem.status === "pending" && (
-                        <span className="px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-300 font-bold border border-amber-500/20 inline-flex items-center gap-1">
+                        <span className="px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 font-bold border border-amber-200/80 inline-flex items-center gap-1">
                           <Clock className="w-3.5 h-3.5" /> Pending
                         </span>
                       )}
@@ -375,7 +383,7 @@ const AdminDashboard = () => {
                             <button
                               onClick={() => handleDirectUpdateStatus(reqItem._id, "approved")}
                               disabled={statusUpdating}
-                              className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] shadow inline-flex items-center gap-1 transition-all"
+                              className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[11px] shadow-sm inline-flex items-center gap-1 transition-all"
                               title="Approve request & add credits"
                             >
                               <CheckCircle2 className="w-3 h-3" />
@@ -384,7 +392,7 @@ const AdminDashboard = () => {
                             <button
                               onClick={() => handleDirectUpdateStatus(reqItem._id, "rejected")}
                               disabled={statusUpdating}
-                              className="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold text-[11px] shadow inline-flex items-center gap-1 transition-all"
+                              className="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-[11px] shadow-sm inline-flex items-center gap-1 transition-all"
                               title="Reject request"
                             >
                               <XCircle className="w-3 h-3" />
@@ -395,7 +403,7 @@ const AdminDashboard = () => {
 
                         <button
                           onClick={() => handleViewCandidateInterviews(reqItem.user?._id)}
-                          className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium text-[11px] border border-slate-700 inline-flex items-center gap-1"
+                          className="px-3 py-1.5 rounded-xl bg-white hover:bg-stone-100 text-stone-800 border border-stone-200/90 font-semibold text-[11px] shadow-sm inline-flex items-center gap-1 transition-all"
                           title="View Candidate Interviews"
                         >
                           <FileText className="w-3 h-3" />
@@ -403,7 +411,7 @@ const AdminDashboard = () => {
                         </button>
                         <button
                           onClick={() => openAdminChat(reqItem)}
-                          className="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-[11px] shadow inline-flex items-center gap-1"
+                          className="px-3.5 py-1.5 rounded-xl bg-stone-900 hover:bg-blue-600 text-white font-semibold text-[11px] shadow-sm inline-flex items-center gap-1 transition-all"
                         >
                           <MessageSquare className="w-3 h-3" />
                           Live Chat
@@ -419,18 +427,18 @@ const AdminDashboard = () => {
       </div>
 
       {activeChatRequest && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
-          <div className="max-w-2xl w-full bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl flex flex-col max-h-[90vh] h-[700px] overflow-hidden">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/45 backdrop-blur-sm">
+          <div className="max-w-2xl w-full bg-white border border-stone-200/90 rounded-2xl shadow-2xl flex flex-col max-h-[90vh] h-[700px] overflow-hidden">
 
-            <div className="p-4 bg-slate-950 border-b border-slate-800 flex items-center justify-between shrink-0">
+            <div className="p-4 bg-white border-b border-stone-200/90 flex items-center justify-between shrink-0">
               <div>
-                <div className="text-xs font-bold text-white flex items-center gap-2">
+                <div className="text-xs font-bold text-stone-950 flex items-center gap-2">
                   <span>Candidate: {activeChatRequest.user?.name}</span>
-                  <span className="text-indigo-400">({activeChatRequest.packageSelected} - ₹{activeChatRequest.amount})</span>
+                  <span className="text-blue-600">({activeChatRequest.packageSelected} - ₹{activeChatRequest.amount})</span>
                 </div>
-                <div className="text-[10px] text-slate-400">
-                  Phone: {activeChatRequest.user?.phone} &bull; Email: {activeChatRequest.user?.email} &bull; Status: <strong className="capitalize text-amber-300">{activeChatRequest.status}</strong>
-                  {activeChatRequest.isClosed && <span className="ml-2 text-rose-400 font-semibold">(Chat Closed)</span>}
+                <div className="text-[10px] text-stone-500 mt-0.5">
+                  Phone: {activeChatRequest.user?.phone} &bull; Email: {activeChatRequest.user?.email} &bull; Status: <strong className="capitalize text-amber-700">{activeChatRequest.status}</strong>
+                  {activeChatRequest.isClosed && <span className="ml-2 text-rose-600 font-semibold">(Chat Closed)</span>}
                 </div>
               </div>
 
@@ -439,7 +447,7 @@ const AdminDashboard = () => {
                   <button
                     onClick={handleManualDisableChat}
                     disabled={statusUpdating}
-                    className="px-3 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 text-xs font-bold flex items-center gap-1.5 transition-all"
+                    className="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200/90 text-xs font-bold flex items-center gap-1.5 transition-all"
                     title="Manually close this chat thread"
                   >
                     <Lock className="w-3.5 h-3.5" />
@@ -449,7 +457,7 @@ const AdminDashboard = () => {
 
                 <button
                   onClick={closeAdminChat}
-                  className="p-1.5 rounded-xl bg-slate-800 text-slate-400 hover:text-white"
+                  className="p-1.5 rounded-xl bg-stone-100 text-stone-500 hover:text-stone-950 hover:bg-stone-200 transition-colors"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -458,7 +466,7 @@ const AdminDashboard = () => {
 
             <div
               ref={chatMessagesContainerRef}
-              className="flex-1 max-h-[420px] overflow-y-auto p-4 space-y-4 bg-slate-950/40"
+              className="flex-1 max-h-[420px] overflow-y-auto p-4 space-y-4 bg-stone-50/70"
             >
               {chatMessages.map((msg, index) => {
                 const isAdmin = msg.senderType === "admin";
@@ -467,7 +475,7 @@ const AdminDashboard = () => {
                 if (isSystem) {
                   return (
                     <div key={index} className="text-center my-2">
-                      <span className="px-3 py-1 rounded-full bg-slate-800 text-slate-400 text-[10px] inline-block">
+                      <span className="px-3 py-1 rounded-full bg-stone-200/80 text-stone-600 text-[10px] font-medium inline-block">
                         {msg.text}
                       </span>
                     </div>
@@ -479,14 +487,14 @@ const AdminDashboard = () => {
                     key={index}
                     className={`flex flex-col ${isAdmin ? "items-end" : "items-start"}`}
                   >
-                    <div className="text-[10px] text-slate-500 mb-1">
+                    <div className="text-[10px] text-stone-400 mb-1">
                       {msg.senderName} &bull; {new Date(msg.createdAt || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                     </div>
 
                     <div
                       className={`max-w-[80%] p-3.5 rounded-2xl text-xs space-y-2 ${isAdmin
-                          ? "bg-emerald-600 text-white rounded-br-none shadow-md"
-                          : "bg-indigo-600 text-white rounded-bl-none shadow-md"
+                          ? "bg-blue-600 text-white rounded-br-none shadow-sm"
+                          : "bg-white text-stone-800 border border-stone-200/90 rounded-bl-none shadow-sm"
                         }`}
                     >
                       {msg.text && <p className="leading-relaxed">{msg.text}</p>}
@@ -495,7 +503,7 @@ const AdminDashboard = () => {
                         <img
                           src={msg.image}
                           alt="Attachment"
-                          className="rounded-xl max-h-56 w-full object-contain border border-slate-700 bg-slate-950 mt-2"
+                          className="rounded-xl max-h-56 w-full object-contain border border-stone-200 bg-stone-50 mt-2"
                         />
                       )}
                     </div>
@@ -505,10 +513,10 @@ const AdminDashboard = () => {
               <div ref={chatBottomRef} />
             </div>
 
-            <div className="p-4 bg-slate-950 border-t border-slate-800 space-y-3 shrink-0">
+            <div className="p-4 bg-white border-t border-stone-200/90 space-y-3 shrink-0">
 
               {activeChatRequest.isClosed ? (
-                <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 text-center text-xs text-slate-400 italic">
+                <div className="p-3 rounded-xl bg-stone-50 border border-stone-200/90 text-center text-xs text-stone-500 italic">
                   This chat thread is closed.
                 </div>
               ) : (
@@ -526,9 +534,9 @@ const AdminDashboard = () => {
                       type="button"
                       onClick={() => adminFileInputRef.current?.click()}
                       disabled={sendingMessage}
-                      className="px-3.5 py-2 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 text-xs font-semibold border border-cyan-500/30 flex items-center gap-1.5 transition-all disabled:opacity-50"
+                      className="px-4 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold border border-blue-200/80 flex items-center gap-1.5 transition-all disabled:opacity-50"
                     >
-                      <QrCode className="w-4 h-4 text-cyan-400" />
+                      <QrCode className="w-4 h-4 text-blue-600" />
                       <span>Upload QR Code (Image)</span>
                     </button>
                   </div>
@@ -540,25 +548,25 @@ const AdminDashboard = () => {
                       onChange={(e) => setAdminReplyText(e.target.value)}
                       onKeyDown={(e) => e.key === "Enter" && handleSendAdminMessage(null)}
                       placeholder="Type admin reply to candidate..."
-                      className="flex-1 px-4 py-2.5 bg-slate-900 border border-slate-800 rounded-xl text-slate-100 text-xs focus:outline-none focus:border-indigo-500"
+                      className="flex-1 px-4 py-2.5 bg-stone-50 focus:bg-white border border-stone-200/90 rounded-xl text-stone-950 text-xs placeholder-stone-400 focus:outline-none focus:border-blue-600"
                     />
                     <button
                       type="button"
                       onClick={() => handleSendAdminMessage(null)}
                       disabled={sendingMessage || !adminReplyText.trim()}
-                      className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white font-bold text-xs"
+                      className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-white font-semibold text-xs shadow-sm"
                     >
                       <Send className="w-4 h-4" />
                     </button>
                   </div>
 
                   {activeChatRequest.status === "pending" && (
-                    <div className="flex items-center gap-3 pt-2 border-t border-slate-800">
+                    <div className="flex items-center gap-3 pt-2 border-t border-stone-100">
                       <button
                         type="button"
                         onClick={() => handleUpdateStatus("approved")}
                         disabled={statusUpdating}
-                        className="flex-1 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs shadow-lg shadow-emerald-600/30 flex items-center justify-center gap-2 transition-all"
+                        className="flex-1 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm flex items-center justify-center gap-2 transition-all"
                       >
                         <CheckCircle2 className="w-4 h-4" />
                         <span>Approve &amp; Add {activeChatRequest.creditsRequested} Credits</span>
@@ -568,7 +576,7 @@ const AdminDashboard = () => {
                         type="button"
                         onClick={() => handleUpdateStatus("rejected")}
                         disabled={statusUpdating}
-                        className="flex-1 py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs shadow-lg shadow-rose-600/30 flex items-center justify-center gap-2 transition-all"
+                        className="flex-1 py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-sm flex items-center justify-center gap-2 transition-all"
                       >
                         <XCircle className="w-4 h-4" />
                         <span>Reject Credit Request</span>
@@ -585,41 +593,41 @@ const AdminDashboard = () => {
       )}
 
       {candidateInterviewsModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
-          <div className="max-w-3xl w-full bg-slate-900 border border-slate-800 rounded-3xl p-8 shadow-2xl space-y-6 max-h-[85vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/45 backdrop-blur-sm">
+          <div className="max-w-3xl w-full bg-white border border-stone-200/90 rounded-2xl p-6 sm:p-8 shadow-2xl space-y-6 max-h-[85vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-stone-100 pb-4">
               <div>
-                <h3 className="text-lg font-bold text-white">
+                <h3 className="text-lg font-bold text-stone-950">
                   Candidate Interview Records: {candidateInterviewsModal.candidate?.name}
                 </h3>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-stone-500 mt-0.5">
                   Email: {candidateInterviewsModal.candidate?.email} &bull; Qualification: {candidateInterviewsModal.candidate?.qualification}
                 </p>
               </div>
               <button
                 onClick={() => setCandidateInterviewsModal(null)}
-                className="p-1.5 rounded-xl bg-slate-800 text-slate-400 hover:text-white"
+                className="p-1.5 rounded-xl bg-stone-100 text-stone-500 hover:text-stone-950 hover:bg-stone-200 transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             {candidateInterviewsModal.interviews?.length === 0 ? (
-              <div className="p-8 text-center text-slate-400 text-xs">
+              <div className="p-8 text-center text-stone-500 text-xs">
                 Candidate has not conducted any interviews yet.
               </div>
             ) : (
               <div className="space-y-4">
                 {candidateInterviewsModal.interviews?.map((inv) => (
-                  <div key={inv._id} className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2 text-xs">
-                    <div className="flex items-center justify-between font-bold text-white">
+                  <div key={inv._id} className="p-4 rounded-xl bg-stone-50 border border-stone-200/90 space-y-2 text-xs">
+                    <div className="flex items-center justify-between font-bold text-stone-950">
                       <span>{inv.jobTitle} ({inv.jobField})</span>
-                      <span className="text-emerald-400">Score: {inv.overallScore}/100</span>
+                      <span className="text-emerald-600 tabular-nums">Score: {inv.overallScore}/100</span>
                     </div>
-                    <div className="text-slate-400">
+                    <div className="text-stone-500">
                       Difficulty: {inv.difficulty} &bull; Exp: {inv.experienceLevel} &bull; Date: {new Date(inv.createdAt).toLocaleDateString()}
                     </div>
-                    <div className="text-slate-300 italic">
+                    <div className="text-stone-700 italic">
                       "{inv.overallFeedback}"
                     </div>
                   </div>

@@ -65,8 +65,8 @@ const VoiceInput = ({ onTranscript, textValue = "" }) => {
 
   if (!isSupported) {
     return (
-      <div className="flex items-center gap-2 text-xs text-amber-400/80 bg-amber-500/10 px-3 py-1.5 rounded-lg border border-amber-500/20">
-        <AlertCircle className="w-4 h-4" />
+      <div className="flex items-center gap-2 text-xs text-amber-700 bg-amber-50 px-3 py-1.5 rounded-xl border border-amber-200">
+        <AlertCircle className="w-4 h-4 shrink-0" />
         <span>Voice dictation is not supported in this browser (Use Chrome or Edge).</span>
       </div>
     );
@@ -77,10 +77,10 @@ const VoiceInput = ({ onTranscript, textValue = "" }) => {
       <button
         type="button"
         onClick={toggleListening}
-        className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
+        className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all ${
           isListening
-            ? "bg-rose-600 text-white shadow-lg shadow-rose-600/40 animate-pulse"
-            : "bg-slate-800 hover:bg-slate-700 text-indigo-300 border border-indigo-500/30"
+            ? "bg-rose-600 text-white shadow-sm animate-pulse"
+            : "bg-white hover:bg-stone-100 text-stone-800 border border-stone-200/90 shadow-sm"
         }`}
       >
         {isListening ? (
@@ -90,14 +90,14 @@ const VoiceInput = ({ onTranscript, textValue = "" }) => {
           </>
         ) : (
           <>
-            <Mic className="w-4 h-4 text-indigo-400" />
+            <Mic className="w-4 h-4 text-blue-600" />
             <span>Voice Input (Speak)</span>
           </>
         )}
       </button>
 
       {isListening && (
-        <span className="flex items-center gap-2 text-xs text-rose-400 font-medium animate-pulse">
+        <span className="flex items-center gap-2 text-xs text-rose-600 font-medium animate-pulse">
           <Volume2 className="w-4 h-4" />
           Listening... Dictate your answer clearly
         </span>
