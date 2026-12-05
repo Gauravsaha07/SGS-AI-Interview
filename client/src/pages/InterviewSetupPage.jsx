@@ -1,9 +1,9 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import axios from "axios";
 import { API_URL } from "../config/api";
-import { Sparkles, Play, AlertTriangle, Layers, Briefcase, Award, Gauge, Building2, Coins } from "lucide-react";
+import { Sparkles, Play, AlertTriangle, Layers, Briefcase, Award, Gauge, Building2, Coins, ListChecks } from "lucide-react";
 
 const JOB_FIELDS = [
   "Tech & Software Development",
@@ -38,6 +38,11 @@ const INTERVIEW_TYPES = [
   "Armed Forces Board",
 ];
 
+const INITIAL_ROUND_OPTIONS = [
+  { name: "Domain & Technical Round", isCodeRound: false, isDefault: true },
+  { name: "HR & Behavioral Round", isCodeRound: false, isDefault: false },
+];
+
 const InterviewSetupPage = () => {
   const { user, credits, updateCredits } = useAuth();
   const navigate = useNavigate();
@@ -48,8 +53,47 @@ const InterviewSetupPage = () => {
   const [difficulty, setDifficulty] = useState(DIFFICULTIES[1]);
   const [interviewType, setInterviewType] = useState(INTERVIEW_TYPES[0]);
 
+  const [roundOptions, setRoundOptions] = useState(INITIAL_ROUND_OPTIONS);
+  const [selectedRound, setSelectedRound] = useState(INITIAL_ROUND_OPTIONS[0]);
+  const [roundsLoading, setRoundsLoading] = useState(false);
+  const latestRoundsReqRef = useRef(0);
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    const reqId = ++latestRoundsReqRef.current;
+
+    const timer = setTimeout(async () => {
+      setRoundsLoading(true);
+      try {
+        const res = await axios.post(`${API_URL}/interviews/rounds`, {
+          jobField,
+          jobTitle: jobTitle.trim(),
+          experienceLevel,
+          interviewType,
+        });
+
+        if (reqId !== latestRoundsReqRef.current) return;
+
+        const fetchedRounds = res.data?.rounds;
+        if (Array.isArray(fetchedRounds) && fetchedRounds.length > 0) {
+          setRoundOptions(fetchedRounds);
+          const defaultOption =
+            fetchedRounds.find((r) => r.isDefault) || fetchedRounds[0];
+          setSelectedRound(defaultOption);
+        }
+      } catch (err) {
+        console.warn("Fetch dynamic interview rounds error:", err);
+      } finally {
+        if (reqId === latestRoundsReqRef.current) {
+          setRoundsLoading(false);
+        }
+      }
+    }, 450);
+
+    return () => clearTimeout(timer);
+  }, [jobField, jobTitle, experienceLevel, interviewType]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -73,6 +117,8 @@ const InterviewSetupPage = () => {
         experienceLevel,
         difficulty,
         interviewType,
+        interviewRound: selectedRound?.name || "Domain & Technical Round",
+        isCodeRound: Boolean(selectedRound?.isCodeRound),
       });
 
       if (typeof res.data.creditsRemaining === "number") {
@@ -237,6 +283,39 @@ const InterviewSetupPage = () => {
                 </option>
               ))}
             </select>
+          </div>
+
+          <div>
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <label className="block text-xs font-bold text-stone-800 flex items-center gap-2">
+                <ListChecks className="w-4 h-4 text-blue-600" />
+                6. Select Interview Type
+              </label>
+              {roundsLoading && (
+                <span className="text-[11px] font-medium text-stone-400 animate-pulse">
+                  Updating rounds...
+                </span>
+              )}
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {roundOptions.map((round) => {
+                const isSelected = selectedRound?.name === round.name;
+                return (
+                  <button
+                    type="button"
+                    key={round.name}
+                    onClick={() => setSelectedRound(round)}
+                    className={`py-3 px-4 rounded-xl text-xs font-bold border text-center transition-all ${
+                      isSelected
+                        ? "bg-blue-600 border-blue-600 text-white shadow-sm"
+                        : "bg-stone-50 border-stone-200/90 text-stone-600 hover:bg-stone-100 hover:text-stone-950"
+                    }`}
+                  >
+                    {round.name}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           <button

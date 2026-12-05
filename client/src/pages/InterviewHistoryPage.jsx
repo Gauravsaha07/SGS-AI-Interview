@@ -93,6 +93,12 @@ const InterviewHistoryPage = () => {
                         <span className="font-bold text-blue-600 uppercase tracking-wider">{item.jobField}</span>
                         <span className="text-stone-300">&bull;</span>
                         <span className="text-stone-500">{item.interviewType}</span>
+                        {item.interviewRound && (
+                          <>
+                            <span className="text-stone-300">&bull;</span>
+                            <span className="font-semibold text-stone-700">{item.interviewRound}</span>
+                          </>
+                        )}
                       </div>
                       <h3 className="text-lg font-bold text-stone-950 flex flex-wrap items-center gap-2.5">
                         <span>{item.jobTitle}</span>
@@ -139,6 +145,11 @@ const InterviewHistoryPage = () => {
                       <div>
                         <div className="text-xs font-bold text-blue-700 uppercase tracking-wider flex flex-wrap items-center gap-2">
                           <span>Interview Session Transcript</span>
+                          {selectedInterview.interviewRound && (
+                            <span className="px-2.5 py-0.5 rounded-full bg-white text-stone-700 text-[10px] border border-stone-200/90 normal-case font-semibold">
+                              {selectedInterview.interviewRound}
+                            </span>
+                          )}
                           {!isCompleted && (
                             <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] border border-amber-200">
                               Session Incomplete / Abandoned
@@ -189,15 +200,40 @@ const InterviewHistoryPage = () => {
                                   AI Review on Candidate Answer {num}:
                                 </div>
                                 <div className="space-y-2 font-sans text-xs bg-stone-50 p-4 rounded-xl border border-stone-200/80">
-                                  <div className="text-emerald-700 font-semibold">
-                                    <strong>Strengths:</strong> {q.aiReview?.strengths || "Good clear response."}
-                                  </div>
-                                  <div className="text-amber-800 font-semibold">
-                                    <strong>Missing Points:</strong> {q.aiReview?.missing || "Could elaborate with deeper technical metrics."}
-                                  </div>
-                                  <div className="text-blue-700 font-semibold">
-                                    <strong>Better Way to Answer:</strong> {q.aiReview?.betterAnswer || "Structure response using STAR format."}
-                                  </div>
+                                  {typeof q.aiReview?.isCorrect === "boolean" ? (
+                                    <>
+                                      <div
+                                        className={`font-bold ${
+                                          q.aiReview.isCorrect ? "text-emerald-700" : "text-rose-700"
+                                        }`}
+                                      >
+                                        <strong>Result:</strong> {q.aiReview.isCorrect ? "Correct" : "Incorrect"}
+                                      </div>
+                                      <div className="text-stone-700 font-medium">
+                                        <strong>Evaluation:</strong> {q.aiReview.evaluation}
+                                      </div>
+                                      {!q.aiReview.isCorrect && q.aiReview.correctAnswer && (
+                                        <div className="text-blue-700 font-semibold space-y-1">
+                                          <div><strong>Correct Answer:</strong></div>
+                                          <pre className="font-mono text-xs text-stone-800 bg-white p-3 rounded-lg border border-stone-200/80 whitespace-pre-wrap overflow-x-auto">
+                                            {q.aiReview.correctAnswer}
+                                          </pre>
+                                        </div>
+                                      )}
+                                    </>
+                                  ) : (
+                                    <>
+                                      <div className="text-emerald-700 font-semibold">
+                                        <strong>Strengths:</strong> {q.aiReview?.strengths || "Good clear response."}
+                                      </div>
+                                      <div className="text-amber-800 font-semibold">
+                                        <strong>Missing Points:</strong> {q.aiReview?.missing || "Could elaborate with deeper technical metrics."}
+                                      </div>
+                                      <div className="text-blue-700 font-semibold">
+                                        <strong>Better Way to Answer:</strong> {q.aiReview?.betterAnswer || "Structure response using STAR format."}
+                                      </div>
+                                    </>
+                                  )}
                                   {q.aiReview?.score > 0 && (
                                     <div className="text-stone-500 pt-2 border-t border-stone-200 font-mono tabular-nums">
                                       Question Score: <strong className="text-stone-950">{q.aiReview.score}/100</strong>

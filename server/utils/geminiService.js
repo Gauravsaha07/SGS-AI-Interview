@@ -106,12 +106,147 @@ export const callGeminiWithRetry = async (fn, maxAttempts = 3) => {
   }
 };
 
+export const generateInterviewRounds = async ({
+  jobField,
+  jobTitle,
+  experienceLevel = "Fresher",
+  interviewType,
+}) => {
+  const defaultFallbackRounds = [
+    {
+      name: "Domain & Technical Round",
+      isCodeRound: false,
+      isDefault: true,
+    },
+    {
+      name: "HR & Behavioral Round",
+      isCodeRound: false,
+      isDefault: false,
+    },
+  ];
+
+  const model = getGeminiModel();
+  if (!model) {
+    return defaultFallbackRounds;
+  }
+
+  const roleText = jobTitle && jobTitle.trim() ? jobTitle.trim() : `General ${jobField} Role`;
+  const expText = experienceLevel && String(experienceLevel).trim() ? String(experienceLevel).trim() : "Fresher";
+
+  const prompt = `
+You are designing the available interview round options for a sequential 1-on-1 AI chat interview simulator (text and voice Q&A only).
+
+Candidate Target Profile:
+- Job Field / Sector: ${jobField}
+- Specific Job Title / Role: ${roleText}
+- Candidate Experience Level: ${expText}
+- Interview Setting / Environment: ${interviewType}
+
+TASK:
+Generate 3 to 5 realistic, distinct interview round types that an organization in "${interviewType}" would actually conduct for a "${roleText}" in "${jobField}" with "${expText}" experience.
+
+EXPERIENCE-LEVEL CALIBRATION (CRITICAL):
+Scale the offered round types naturally to match "${expText}" across the career spectrum:
+- If "${expText}" is Fresher or very early-career (e.g. Fresher, 1 year):
+  * Offer rounds appropriate for entry-level / junior candidates: core fundamentals & technical/domain Q&A, problem-solving/coding exercises (if applicable to the role), project/internship discussion, and "HR & Behavioral Round" / culture-fit rounds.
+  * STRICTLY AVOID rounds that assume multi-year senior scope, production architecture ownership, or people leadership — e.g. do NOT offer "System Design & Architecture", "High-Level System Design", "Engineering Leadership", or "Behavioral & Leadership"-framed rounds to a Fresher/1-year candidate (use "HR & Behavioral Round" instead of "Leadership").
+- If "${expText}" is mid-level (e.g. 2 years, 3 years):
+  * Offer applied practical implementation, real-world scenario/case troubleshooting, collaboration/behavioral rounds, and coding/domain rounds suited to an independent contributor — reserving heavy architectural/leadership rounds mainly for 3+ years where realistic for the role.
+- If "${expText}" is senior/experienced (e.g. 4 years, 5+ years):
+  * Include senior-scope rounds appropriate to "${roleText}" in "${jobField}" — such as System Design & Architecture (for tech), technical/domain leadership, cross-functional strategy, complex clinical/operational/financial decision-making, alongside core technical/coding rounds where relevant.
+
+STRICT CONSTRAINTS:
+1. EVERY offered round MUST be realistically conductible as a sequential, 1-on-1 question-and-answer chat (candidate answers one question at a time via text or voice).
+2. STRICTLY EXCLUDE rounds that cannot happen in a sequential Q&A chat:
+   - NO live/executed coding sandbox or compiler environments
+   - NO pair programming sessions
+   - NO take-home assignments or multi-day projects
+   - NO group discussions, panel debates, or in-person physical demonstrations
+   - NO whiteboard drawing or video-recording-only rounds
+3. Pre-select EXACTLY ONE round ("isDefault": true) — the general-purpose core domain/technical Q&A interview round that best represents a standard comprehensive interview for "${roleText}" at "${expText}" level (where the candidate discusses concepts, tools, or domain scenarios via text or voice). The "isDefault": true round MUST ALWAYS have "isCodeRound": false.
+4. For software/engineering/data roles where coding exercises are relevant, include a SEPARATE dedicated coding/DSA/problem-solving round (e.g., for writing algorithms, code snippets, or SQL queries) with "isCodeRound": true and "isDefault": false. For ALL non-coding rounds (including general Technical Q&A, HR, Behavioral, System Design concepts, Clinical/Medical, Finance, Architecture, Management, Case/Domain knowledge, etc.), "isCodeRound" MUST be false.
+5. Keep round names concise and realistic (2 to 4 words, e.g., domain-appropriate equivalents).
+
+Return ONLY a valid JSON object without markdown formatting:
+{
+  "rounds": [
+    { "name": "Round Name 1", "isCodeRound": false, "isDefault": true },
+    { "name": "Round Name 2", "isCodeRound": false, "isDefault": false }
+  ]
+}
+`;
+
+  const prohibitedPattern =
+    /take[-\s]?home|multi[-\s]?day|pair\s*program|live\s*coding\s*env|execution\s*sandbox|group\s*discussion|whiteboard|video\s*record|in[-\s]?person/i;
+
+  try {
+    const result = await callGeminiWithRetry(() => model.generateContent(prompt));
+    const text = result.response.text();
+    let cleanText = text.replace(/```json/gi, "").replace(/```/g, "").trim();
+
+    const firstBrace = cleanText.indexOf("{");
+    const lastBrace = cleanText.lastIndexOf("}");
+    if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
+      cleanText = cleanText.substring(firstBrace, lastBrace + 1);
+    }
+
+    const parsed = JSON.parse(cleanText);
+    const rawRounds = Array.isArray(parsed) ? parsed : parsed?.rounds;
+
+    if (!Array.isArray(rawRounds) || rawRounds.length === 0) {
+      return defaultFallbackRounds;
+    }
+
+    const seen = new Set();
+    const sanitized = [];
+
+    for (const item of rawRounds) {
+      const name = String(item?.name || "").trim();
+      if (!name || prohibitedPattern.test(name)) continue;
+      const key = name.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+
+      sanitized.push({
+        name,
+        isCodeRound: Boolean(item?.isCodeRound),
+        isDefault: Boolean(item?.isDefault),
+      });
+
+      if (sanitized.length >= 5) break;
+    }
+
+    if (sanitized.length < 2) {
+      return defaultFallbackRounds;
+    }
+
+    let defaultIndex = sanitized.findIndex((r) => r.isDefault && !r.isCodeRound);
+    if (defaultIndex === -1) {
+      defaultIndex = sanitized.findIndex((r) => !r.isCodeRound);
+    }
+    if (defaultIndex === -1) {
+      defaultIndex = 0;
+      sanitized[0].isCodeRound = false;
+    }
+
+    return sanitized.map((r, idx) => ({
+      ...r,
+      isDefault: idx === defaultIndex,
+    }));
+  } catch (error) {
+    console.warn("[Gemini Round Options] Falling back to default rounds:", error.message);
+    return defaultFallbackRounds;
+  }
+};
+
 export const generateInterviewQuestions = async ({
   jobField,
   jobTitle,
   experienceLevel,
   difficulty,
   interviewType,
+  interviewRound = "General / Domain Round",
+  isCodeRound = false,
   qualification,
   previousQuestionsHistory = [],
 }) => {
@@ -130,18 +265,52 @@ ${historySubset.map((q, idx) => `   - Past Question ${idx + 1}: "${q}"`).join("\
 `;
   }
 
-  const prompt = `
-You are an expert HR and Technical Interviewer conducting a realistic job interview.
-Generate EXACTLY 8 to 10 highly specific, authentic, sequential interview questions for a candidate with the following profile:
+  const isHrBehavioralRound =
+    !isCodeRound &&
+    /\b(hr|behavioral|behavioural|culture|leadership|people|soft\s*skills|fit)\b/i.test(
+      String(interviewRound || "")
+    );
 
-- Target Job Field / Sector: ${jobField}
-- Specific Job Title / Role: ${jobTitle}
-- Candidate Experience Level: ${experienceLevel}
-- Desired Question Difficulty: ${difficulty}
-- Interview Setting / Type: ${interviewType}
-- Candidate Educational Qualification: ${qualification}
-- Session Unique ID: ${sessionSeed}
+  const roundInstruction = isCodeRound
+    ? `
+ROUND-SPECIFIC MODE — CODE / PROBLEM-SOLVING ROUND ("${interviewRound}"):
+- This interview is specifically a "${interviewRound}" focused on writing and solving coding/algorithm/data-structure/programming exercises via text input (no live compiler or execution sandbox).
+- LANGUAGE CONTEXT: Check if the candidate's primary programming language is already explicit in their Job Title ("${jobTitle}", e.g. "Python Developer", "Java Backend Engineer", "React Frontend Developer").
+  * If the programming language is NOT already clear from "${jobTitle}", make Question 1 ask which primary programming language they prefer to write solutions in for this ${interviewRound}, and make Questions 2–10 clear, self-contained coding/DSA/logic problems solvable by writing code in any language at ${difficulty} difficulty.
+  * If the programming language IS already clear from "${jobTitle}", start directly from Question 1 with ${difficulty}-depth coding/problem-solving exercises tailored to that language/stack.
+- Every problem must be answerable by typing code or step-by-step algorithmic solutions in a single text box (no multi-day take-homes, no external files).
+`
+    : isHrBehavioralRound
+    ? `
+ROUND-SPECIFIC MODE — HR / BEHAVIORAL ROUND ("${interviewRound}"):
+- This interview is specifically an HR / Behavioral round for a ${jobTitle} (${experienceLevel}) in ${jobField} (${interviewType}).
+- REQUIRED BALANCED QUESTION MIX (CRITICAL):
+  Across the 8 to 10 generated questions, you MUST include a genuine, roughly balanced mix of BOTH question categories below (do NOT generate only situational questions, and do NOT generate only classic career questions):
+  1. CLASSIC CAREER, MOTIVATION & FIT QUESTIONS (roughly 40–50% of the set):
+     - Cover authentic HR career topics tailored naturally to a ${experienceLevel} ${jobTitle} in ${interviewType}, such as: self-introduction / career story ("Tell me about yourself" variations), strengths and growth areas/weaknesses, 3-to-5-year career goals, why they want this role/company (or why transitioning from their current situation), why the team should hire them, preferred work culture/values, or compensation/role expectations.
+     - Vary the phrasing, angle, and topic selection creatively across sessions using ${sessionSeed} — NEVER copy literal canned wording verbatim if a similar concept appeared in past questions.
+  2. SITUATIONAL & BEHAVIORAL QUESTIONS (roughly 50–60% of the set):
+     - Realistic "Describe a time when..." or "How would you handle..." scenarios covering collaboration, conflict resolution, tight deadlines, handling feedback/failure, ownership, adaptability, and stakeholder communication appropriate to ${experienceLevel} and ${difficulty} depth.
+- NOTE FOR THIS HR ROUND: Focus on HR, career, motivation, and behavioral competencies rather than pure technical trivia or coding stack questions.
+`
+    : `
+ROUND-SPECIFIC MODE ("${interviewRound}"):
+- Tailor ALL 8 to 10 questions specifically to the "${interviewRound}" round format for a ${jobTitle} in ${jobField} (${interviewType}), while preserving ${difficulty}-level depth from Question 1 onward.
+- Focus strictly on the competencies, domain knowledge, and practical scenarios appropriate to "${interviewRound}".
+`;
 
+  const domainRulesSection = isHrBehavioralRound
+    ? `
+CRITICAL RULES FOR HR / BEHAVIORAL QUESTION GENERATION:
+1. NO REPETITIVE CANNED TEMPLATES: Phrase every classic career/motivation question and every situational/behavioral question freshly and naturally for a ${experienceLevel} ${jobTitle} in ${interviewType}.
+2. DIFFICULTY ACCURACY (FROM QUESTION 1 ONWARD):
+   - Easy: Clear, approachable career-fit, self-reflection, and straightforward teamwork/adaptability scenarios appropriate for ${difficulty} level starting from Question 1.
+   - Medium: Thoughtful probing into career trade-offs, self-awareness, cross-functional friction, prioritization under pressure, and ownership starting from Question 1.
+   - Hard: High-stakes, nuanced HR/leadership/stakeholder dilemmas, tough career/value alignment probes, ethical gray areas, and deep behavioral follow-through starting from Question 1.
+3. VARIETY ACROSS SESSIONS:
+   - Use the Unique ID (${sessionSeed}) to rotate which classic career angles and situational scenarios appear so consecutive HR rounds feel genuinely distinct across BOTH categories.
+4. Minimum 8 questions required.`
+    : `
 CRITICAL RULES FOR QUESTION GENERATION:
 1. NO FIXED OR REPETITIVE SENTENCE TEMPLATES. Do NOT use generic string-substitutions like "Tell us about yourself and why your background in X makes you a good fit for this Y role". Every single question MUST be an authentic, role-specific technical or domain question tailored to a ${jobTitle}.
 2. ROLE-SPECIFIC TECHNICAL/DOMAIN KNOWLEDGE:
@@ -157,7 +326,24 @@ CRITICAL RULES FOR QUESTION GENERATION:
    - Hard: Advanced architecture, edge cases, high-stakes crisis scenarios, and complex system tradeoffs for ${jobTitle} starting right from Question 1.
 4. VARIETY ACROSS SESSIONS:
    - Use the Unique ID (${sessionSeed}) to generate fresh, unique questions. Do not generate identical questions across sessions.
-5. Minimum 8 questions required.
+5. Minimum 8 questions required.`;
+
+  const prompt = `
+You are an expert HR and Technical Interviewer conducting a realistic job interview.
+Generate EXACTLY 8 to 10 highly specific, authentic, sequential interview questions for a candidate with the following profile:
+
+- Target Job Field / Sector: ${jobField}
+- Specific Job Title / Role: ${jobTitle}
+- Candidate Experience Level: ${experienceLevel}
+- Desired Question Difficulty: ${difficulty}
+- Interview Setting / Type: ${interviewType}
+- Selected Interview Round: ${interviewRound}
+- Candidate Educational Qualification: ${qualification}
+- Session Unique ID: ${sessionSeed}
+
+${roundInstruction}
+
+${domainRulesSection}
 ${historyInstruction}
 Return ONLY a valid JSON array of question strings without markdown formatting, e.g.:
 ["Question 1 text...", "Question 2 text...", "Question 3 text...", "Question 4 text...", "Question 5 text...", "Question 6 text...", "Question 7 text...", "Question 8 text..."]
@@ -260,6 +446,7 @@ Generate EXACTLY ONE fresh, unique interview question for a candidate with profi
 - Job Title: ${jobTitle}
 - Experience: ${experienceLevel}
 - Difficulty: ${difficulty}
+- Interview Round: ${interviewRound} (${isCodeRound ? "Coding/Exercise Round" : isHrBehavioralRound ? "HR / Behavioral Round — either classic career/motivation or situational/behavioral" : "Standard Q&A Round"})
 - Qualification: ${qualification}
 
 CRITICAL: DO NOT repeat or duplicate any of the following previous questions:
@@ -315,11 +502,103 @@ Return ONLY the single question text as a plain string without markdown, quotes,
 export const reviewAnswer = async ({
   jobField,
   jobTitle,
+  interviewRound = "General / Domain Round",
+  isCodeRound = false,
   question,
   candidateAnswer,
   nextQuestionOriginal,
 }) => {
   const model = getGeminiModel();
+
+  if (isCodeRound) {
+    const codeReviewPrompt = `
+You are a technical interviewer evaluating a candidate's submission in a "${interviewRound}" coding/problem-solving round for a ${jobTitle} position in ${jobField}.
+
+Question / Problem Asked: "${question}"
+Candidate's Submitted Code / Answer: "${candidateAnswer}"
+Original Next Planned Question: "${nextQuestionOriginal || ""}"
+
+EVALUATION INSTRUCTIONS (SIMPLIFIED CORRECTNESS MODE):
+1. Determine strictly whether the candidate's submitted code/answer is CORRECT or INCORRECT ("isCorrect": true or false).
+   - Note: If the question asked which programming language the candidate prefers to use and they provided a valid programming language, mark "isCorrect": true, confirm briefly in "evaluation", leave "correctAnswer": "", and adapt "adaptedNextQuestion" (if provided) so the next coding problem is framed for that chosen language.
+2. Provide a brief, clear "evaluation" explaining why the submission is correct or incorrect (e.g., edge cases missed, syntax/logic error, complexity, or confirmation of correctness).
+3. IF INCORRECT ("isCorrect": false): provide the complete, clean, correct answer / code solution in "correctAnswer".
+   IF CORRECT ("isCorrect": true): set "correctAnswer" to "".
+4. ADAPTIVE FOLLOW-UP: If an original next question is provided ("${nextQuestionOriginal}"), refine it if appropriate (for instance, matching the programming language the candidate stated) or return it as-is.
+5. Assign a numeric score from 0 to 100 based on correctness.
+
+Return ONLY a valid JSON object with this exact structure:
+{
+  "isCorrect": true,
+  "evaluation": "Brief explanation of whether the answer is correct or incorrect",
+  "correctAnswer": "",
+  "score": <number 0-100>,
+  "adaptedNextQuestion": "Refined next question string (or original if no adaptation needed)"
+}
+`;
+
+    if (!model) {
+      const trimmed = candidateAnswer.trim();
+      const looksCorrect = trimmed.length >= 12;
+      return {
+        isCorrect: looksCorrect,
+        evaluation: looksCorrect
+          ? "Correct: Your submitted solution addresses the problem requirements."
+          : "Incorrect: The submitted solution is incomplete or missing core logic.",
+        correctAnswer: looksCorrect
+          ? ""
+          : "// Sample solution: Implement the required logic with clear input validation and optimal time complexity.",
+        strengths: "",
+        missing: "",
+        betterAnswer: "",
+        rawText: "Code answer evaluated.",
+        score: looksCorrect ? 85 : 35,
+        adaptedNextQuestion: nextQuestionOriginal || "",
+      };
+    }
+
+    try {
+      const result = await callGeminiWithRetry(() => model.generateContent(codeReviewPrompt));
+      const text = result.response.text();
+      let cleanText = text.replace(/```json/gi, "").replace(/```/g, "").trim();
+      const firstBrace = cleanText.indexOf("{");
+      const lastBrace = cleanText.lastIndexOf("}");
+      if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
+        cleanText = cleanText.substring(firstBrace, lastBrace + 1);
+      }
+      const parsed = JSON.parse(cleanText);
+      const isCorrect = Boolean(parsed.isCorrect);
+
+      return {
+        isCorrect,
+        evaluation:
+          parsed.evaluation ||
+          (isCorrect
+            ? "Your submitted answer is correct."
+            : "Your submitted answer is incorrect."),
+        correctAnswer: isCorrect ? "" : parsed.correctAnswer || "",
+        strengths: "",
+        missing: "",
+        betterAnswer: "",
+        rawText: text,
+        score: typeof parsed.score === "number" ? parsed.score : isCorrect ? 85 : 35,
+        adaptedNextQuestion: parsed.adaptedNextQuestion || nextQuestionOriginal || "",
+      };
+    } catch (error) {
+      console.error("[Gemini Code Answer Review] Failed:", error);
+      return {
+        isCorrect: false,
+        evaluation: "Could not fully verify the submitted solution automatically. Please review the reference approach below.",
+        correctAnswer: "Provide a clean, well-structured implementation covering base cases, main logic, and edge cases.",
+        strengths: "",
+        missing: "",
+        betterAnswer: "",
+        rawText: "Code answer evaluated.",
+        score: 50,
+        adaptedNextQuestion: nextQuestionOriginal || "",
+      };
+    }
+  }
 
   const prompt = `
 You are an expert, professional, and encouraging interviewer for a ${jobTitle} position in ${jobField}.

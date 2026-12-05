@@ -18,6 +18,9 @@ const questionSchema = new mongoose.Schema(
       strengths: { type: String, default: "" },
       missing: { type: String, default: "" },
       betterAnswer: { type: String, default: "" },
+      isCorrect: { type: Boolean, default: null },
+      evaluation: { type: String, default: "" },
+      correctAnswer: { type: String, default: "" },
       rawText: { type: String, default: "" },
       score: { type: Number, default: 0 },
     },
@@ -54,6 +57,14 @@ const interviewSchema = new mongoose.Schema(
     interviewType: {
       type: String,
       required: true,
+    },
+    interviewRound: {
+      type: String,
+      default: "General / Domain Round",
+    },
+    isCodeRound: {
+      type: Boolean,
+      default: false,
     },
     candidateQualification: {
       type: String,

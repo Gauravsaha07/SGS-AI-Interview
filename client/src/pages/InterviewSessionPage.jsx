@@ -3,7 +3,7 @@ import { useParams, useNavigate, Link } from "react-router-dom";
 import axios from "axios";
 import { API_URL } from "../config/api";
 import VoiceInput from "../components/VoiceInput";
-import { Sparkles, Send, CheckCircle2, ArrowRight, Trophy, AlertCircle, Award, Lightbulb, MessageSquareQuote, Check } from "lucide-react";
+import { Sparkles, Send, CheckCircle2, ArrowRight, Trophy, AlertCircle, Award, Lightbulb, MessageSquareQuote, Check, XCircle } from "lucide-react";
 
 const InterviewSessionPage = () => {
   const { id } = useParams();
@@ -186,6 +186,7 @@ const InterviewSessionPage = () => {
           </div>
           <div className="text-xs text-stone-500 mt-0.5">
             {interview.difficulty} difficulty &bull; {interview.interviewType}
+            {interview.interviewRound && <> &bull; {interview.interviewRound}</>}
           </div>
         </div>
 
@@ -230,18 +231,26 @@ const InterviewSessionPage = () => {
             <div className="space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <label className="block text-xs font-bold text-stone-700">
-                  Your Answer
+                  {interview.isCodeRound ? "Your Code / Solution" : "Your Answer"}
                 </label>
-                <VoiceInput onTranscript={setAnswerText} textValue={answerText} />
+                {!interview.isCodeRound && (
+                  <VoiceInput onTranscript={setAnswerText} textValue={answerText} />
+                )}
               </div>
 
               <textarea
-                rows={5}
+                rows={interview.isCodeRound ? 8 : 5}
                 required
                 value={answerText}
                 onChange={(e) => setAnswerText(e.target.value)}
-                placeholder="Type your answer here, or click 'Voice Input' above to dictate using your microphone..."
-                className="w-full p-4 bg-stone-50 focus:bg-white border border-stone-200/90 rounded-xl text-stone-950 text-sm placeholder-stone-400 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 transition-all leading-relaxed"
+                placeholder={
+                  interview.isCodeRound
+                    ? "Write your code or solution here..."
+                    : "Type your answer here, or click 'Voice Input' above to dictate using your microphone..."
+                }
+                className={`w-full p-4 bg-stone-50 focus:bg-white border border-stone-200/90 rounded-xl text-stone-950 text-sm placeholder-stone-400 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 transition-all leading-relaxed ${
+                  interview.isCodeRound ? "font-mono text-xs" : ""
+                }`}
               />
             </div>
 
@@ -281,31 +290,74 @@ const InterviewSessionPage = () => {
             </div>
 
             <div className="space-y-4 text-xs">
-              
-              <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200/80 space-y-1">
-                <div className="font-bold text-emerald-700 flex items-center gap-2">
-                  <Check className="w-4 h-4" />
-                  What Was Good (Strengths)
-                </div>
-                <p className="text-stone-700 leading-relaxed">{reviewData.strengths}</p>
-              </div>
+              {interview.isCodeRound && typeof reviewData.isCorrect === "boolean" ? (
+                <>
+                  <div
+                    className={`p-4 rounded-xl border space-y-1.5 ${
+                      reviewData.isCorrect
+                        ? "bg-emerald-50 border-emerald-200/80"
+                        : "bg-rose-50 border-rose-200/80"
+                    }`}
+                  >
+                    <div
+                      className={`font-bold flex items-center gap-2 ${
+                        reviewData.isCorrect ? "text-emerald-700" : "text-rose-700"
+                      }`}
+                    >
+                      {reviewData.isCorrect ? (
+                        <>
+                          <Check className="w-4 h-4" />
+                          <span>Correct</span>
+                        </>
+                      ) : (
+                        <>
+                          <XCircle className="w-4 h-4" />
+                          <span>Incorrect</span>
+                        </>
+                      )}
+                    </div>
+                    <p className="text-stone-700 leading-relaxed">{reviewData.evaluation}</p>
+                  </div>
 
-              <div className="p-4 rounded-xl bg-amber-50 border border-amber-200/80 space-y-1">
-                <div className="font-bold text-amber-800 flex items-center gap-2">
-                  <AlertCircle className="w-4 h-4 text-amber-600" />
-                  What Was Missing / Improvement Areas
-                </div>
-                <p className="text-stone-700 leading-relaxed">{reviewData.missing}</p>
-              </div>
+                  {!reviewData.isCorrect && reviewData.correctAnswer && (
+                    <div className="p-4 rounded-xl bg-stone-50 border border-stone-200/90 space-y-2">
+                      <div className="font-bold text-blue-700 flex items-center gap-2">
+                        <Lightbulb className="w-4 h-4" />
+                        <span>Correct Answer / Solution</span>
+                      </div>
+                      <pre className="text-stone-800 font-mono text-xs whitespace-pre-wrap leading-relaxed overflow-x-auto">
+                        {reviewData.correctAnswer}
+                      </pre>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <>
+                  <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200/80 space-y-1">
+                    <div className="font-bold text-emerald-700 flex items-center gap-2">
+                      <Check className="w-4 h-4" />
+                      What Was Good (Strengths)
+                    </div>
+                    <p className="text-stone-700 leading-relaxed">{reviewData.strengths}</p>
+                  </div>
 
-              <div className="p-4 rounded-xl bg-blue-50 border border-blue-200/80 space-y-1">
-                <div className="font-bold text-blue-700 flex items-center gap-2">
-                  <Lightbulb className="w-4 h-4" />
-                  A Better Way to Answer
-                </div>
-                <p className="text-stone-700 leading-relaxed italic">{reviewData.betterAnswer}</p>
-              </div>
+                  <div className="p-4 rounded-xl bg-amber-50 border border-amber-200/80 space-y-1">
+                    <div className="font-bold text-amber-800 flex items-center gap-2">
+                      <AlertCircle className="w-4 h-4 text-amber-600" />
+                      What Was Missing / Improvement Areas
+                    </div>
+                    <p className="text-stone-700 leading-relaxed">{reviewData.missing}</p>
+                  </div>
 
+                  <div className="p-4 rounded-xl bg-blue-50 border border-blue-200/80 space-y-1">
+                    <div className="font-bold text-blue-700 flex items-center gap-2">
+                      <Lightbulb className="w-4 h-4" />
+                      A Better Way to Answer
+                    </div>
+                    <p className="text-stone-700 leading-relaxed italic">{reviewData.betterAnswer}</p>
+                  </div>
+                </>
+              )}
             </div>
 
             <div className="pt-2 border-t border-stone-100 flex justify-end">

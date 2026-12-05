@@ -1,10 +1,45 @@
 import Interview from "../model/Interview.js";
 import User from "../model/User.js";
 import {
+  generateInterviewRounds,
   generateInterviewQuestions,
   reviewAnswer,
   calculateCompositeScore,
 } from "../utils/geminiService.js";
+
+/**
+ * @desc    Dynamically generate sequential Q&A interview round options for field/role/environment
+ * @route   POST /api/interviews/rounds
+ * @access  Private (Candidate)
+ */
+export const getInterviewRoundOptions = async (req, res) => {
+  try {
+    const { jobField, jobTitle, experienceLevel, interviewType } = req.body;
+
+    if (!jobField || !interviewType) {
+      return res
+        .status(400)
+        .json({ message: "Please provide jobField and interviewType" });
+    }
+
+    const rounds = await generateInterviewRounds({
+      jobField,
+      jobTitle: jobTitle || "",
+      experienceLevel: experienceLevel || "Fresher",
+      interviewType,
+    });
+
+    return res.status(200).json({ rounds });
+  } catch (error) {
+    console.error("Get interview round options error:", error);
+    return res.status(200).json({
+      rounds: [
+        { name: "Domain & Technical Round", isCodeRound: false, isDefault: true },
+        { name: "HR & Behavioral Round", isCodeRound: false, isDefault: false },
+      ],
+    });
+  }
+};
 
 /**
  * @desc    Start a new interview session (deducts 1 credit ONLY after question generation succeeds)
@@ -25,8 +60,21 @@ export const startInterview = async (req, res) => {
         .json({ message: "Insufficient credits — please buy more" });
     }
 
-    const { jobField, jobTitle, experienceLevel, difficulty, interviewType } =
-      req.body;
+    const {
+      jobField,
+      jobTitle,
+      experienceLevel,
+      difficulty,
+      interviewType,
+      interviewRound,
+      isCodeRound,
+    } = req.body;
+
+    const resolvedRound =
+      typeof interviewRound === "string" && interviewRound.trim()
+        ? interviewRound.trim()
+        : "General / Domain Round";
+    const resolvedIsCodeRound = Boolean(isCodeRound);
 
     if (
       !jobField ||
@@ -67,6 +115,8 @@ export const startInterview = async (req, res) => {
         experienceLevel,
         difficulty,
         interviewType,
+        interviewRound: resolvedRound,
+        isCodeRound: resolvedIsCodeRound,
         qualification: user.qualification,
         previousQuestionsHistory: uniquePreviousQuestions,
       });
@@ -96,6 +146,9 @@ export const startInterview = async (req, res) => {
         strengths: "",
         missing: "",
         betterAnswer: "",
+        isCorrect: null,
+        evaluation: "",
+        correctAnswer: "",
         rawText: "",
         score: 0,
       },
@@ -108,6 +161,8 @@ export const startInterview = async (req, res) => {
       experienceLevel,
       difficulty,
       interviewType,
+      interviewRound: resolvedRound,
+      isCodeRound: resolvedIsCodeRound,
       candidateQualification: user.qualification,
       status: "in-progress",
       currentQuestionIndex: 0,
@@ -163,6 +218,8 @@ export const submitAnswer = async (req, res) => {
     const aiReviewResult = await reviewAnswer({
       jobField: interview.jobField,
       jobTitle: interview.jobTitle,
+      interviewRound: interview.interviewRound,
+      isCodeRound: Boolean(interview.isCodeRound),
       question: targetQuestion.question,
       candidateAnswer: answerText,
       nextQuestionOriginal: nextQuestionObj ? nextQuestionObj.question : "",
@@ -170,9 +227,15 @@ export const submitAnswer = async (req, res) => {
 
     interview.questions[idx].candidateAnswer = answerText;
     interview.questions[idx].aiReview = {
-      strengths: aiReviewResult.strengths,
-      missing: aiReviewResult.missing,
-      betterAnswer: aiReviewResult.betterAnswer,
+      strengths: aiReviewResult.strengths || "",
+      missing: aiReviewResult.missing || "",
+      betterAnswer: aiReviewResult.betterAnswer || "",
+      isCorrect:
+        typeof aiReviewResult.isCorrect === "boolean"
+          ? aiReviewResult.isCorrect
+          : null,
+      evaluation: aiReviewResult.evaluation || "",
+      correctAnswer: aiReviewResult.correctAnswer || "",
       rawText: aiReviewResult.rawText || "",
       score: aiReviewResult.score || 0,
     };
@@ -202,9 +265,15 @@ export const submitAnswer = async (req, res) => {
     return res.status(200).json({
       questionIndex: idx,
       aiReview: {
-        strengths: aiReviewResult.strengths,
-        missing: aiReviewResult.missing,
-        betterAnswer: aiReviewResult.betterAnswer,
+        strengths: aiReviewResult.strengths || "",
+        missing: aiReviewResult.missing || "",
+        betterAnswer: aiReviewResult.betterAnswer || "",
+        isCorrect:
+          typeof aiReviewResult.isCorrect === "boolean"
+            ? aiReviewResult.isCorrect
+            : null,
+        evaluation: aiReviewResult.evaluation || "",
+        correctAnswer: aiReviewResult.correctAnswer || "",
         score: aiReviewResult.score,
       },
       isLastQuestion,
@@ -228,7 +297,7 @@ export const getInterviewHistory = async (req, res) => {
   try {
     const interviews = await Interview.find({ user: req.user._id })
       .sort({ createdAt: -1 })
-      .select("jobField jobTitle experienceLevel difficulty interviewType status overallScore createdAt questions");
+      .select("jobField jobTitle experienceLevel difficulty interviewType interviewRound isCodeRound status overallScore createdAt questions");
 
     const historySummary = interviews.map((inv) => {
       const isCompleted = inv.status === "completed";
@@ -243,6 +312,8 @@ export const getInterviewHistory = async (req, res) => {
         experienceLevel: inv.experienceLevel,
         difficulty: inv.difficulty,
         interviewType: inv.interviewType,
+        interviewRound: inv.interviewRound || "",
+        isCodeRound: Boolean(inv.isCodeRound),
         status: inv.status,
         overallScore: isCompleted ? inv.overallScore : 0,
         totalQuestions: isCompleted ? inv.questions.length : askedQuestions.length,
