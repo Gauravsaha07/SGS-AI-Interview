@@ -48,7 +48,7 @@ const CandidateDashboard = () => {
             </div>
 
             <Link
-              to="/interview/setup"
+              to="/interview/resume"
               className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-stone-900 hover:bg-blue-600 text-white font-semibold text-xs shadow-sm transition-all shrink-0"
             >
               <Play className="w-3.5 h-3.5 fill-white" />
@@ -71,7 +71,7 @@ const CandidateDashboard = () => {
               </p>
               <div className="pt-2 flex items-center justify-center gap-4">
                 <Link
-                  to="/interview/setup"
+                  to="/interview/resume"
                   className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow-sm shadow-blue-600/20 transition-all"
                 >
                   <Play className="w-4 h-4 fill-white" />
@@ -95,7 +95,7 @@ const CandidateDashboard = () => {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
                     <Link
-                      to="/interview/setup"
+                      to="/interview/resume"
                       className="p-5 rounded-2xl border-2 border-dashed border-stone-300 bg-white/70 hover:bg-white hover:border-blue-400 transition-all flex flex-col items-center justify-center text-center gap-2 min-h-[180px] group"
                     >
                       <div className="w-10 h-10 rounded-xl bg-stone-100 group-hover:bg-blue-600 text-stone-700 group-hover:text-white flex items-center justify-center transition-colors">
@@ -195,7 +195,7 @@ const CandidateDashboard = () => {
                       Check History
                     </Link>
                     <Link
-                      to="/interview/setup"
+                      to="/interview/resume"
                       className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs shadow-sm shadow-blue-600/20 flex items-center gap-2 transition-all"
                     >
                       <Play className="w-3.5 h-3.5 fill-white" />

@@ -11,6 +11,7 @@ import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 
 import CandidateDashboard from "./pages/CandidateDashboard";
+import ResumeUploadPage from "./pages/ResumeUploadPage";
 import InterviewSetupPage from "./pages/InterviewSetupPage";
 import InterviewSessionPage from "./pages/InterviewSessionPage";
 import InterviewHistoryPage from "./pages/InterviewHistoryPage";
@@ -165,6 +166,14 @@ const App = () => {
             element={
               <CandidateRoute>
                 <CandidateDashboard />
+              </CandidateRoute>
+            }
+          />
+          <Route
+            path="/interview/resume"
+            element={
+              <CandidateRoute>
+                <ResumeUploadPage />
               </CandidateRoute>
             }
           />

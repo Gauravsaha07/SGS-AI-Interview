@@ -1,11 +1,142 @@
+import path from "path";
+import { PDFParse } from "pdf-parse";
+import mammoth from "mammoth";
 import Interview from "../model/Interview.js";
 import User from "../model/User.js";
 import {
+  extractResumeProfile,
   generateInterviewRounds,
   generateInterviewQuestions,
   reviewAnswer,
   calculateCompositeScore,
 } from "../utils/geminiService.js";
+
+const SETUP_JOB_FIELDS = [
+  "Tech & Software Development",
+  "Medical & Healthcare",
+  "SSB / Defence Services",
+  "Management & Business",
+  "Design & UI/UX",
+  "Marketing & Sales",
+  "Finance & Banking",
+  "Education & Teaching",
+  "Agriculture",
+  "Architecture",
+];
+
+const SETUP_EXPERIENCE_LEVELS = [
+  "Fresher",
+  "1 year",
+  "2 years",
+  "3 years",
+  "4 years",
+  "5+ years",
+];
+
+/**
+ * @desc    Parse uploaded .pdf or .docx resume and infer Job Field, Role, Experience & Summary
+ * @route   POST /api/interviews/parse-resume
+ * @access  Private (Candidate)
+ */
+export const parseResume = async (req, res) => {
+  try {
+    if (!req.file || !req.file.buffer) {
+      return res.status(400).json({
+        message: "Please select a .pdf or .docx resume file to upload.",
+      });
+    }
+
+    const originalName = req.file.originalname || "";
+    const ext = path.extname(originalName).toLowerCase();
+    const mime = (req.file.mimetype || "").toLowerCase();
+
+    const isPdf = ext === ".pdf" || mime === "application/pdf";
+    const isDocx =
+      ext === ".docx" ||
+      mime ===
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+
+    if (!isPdf && !isDocx) {
+      return res.status(400).json({
+        message: "Invalid file type. Only .pdf and .docx files are accepted.",
+      });
+    }
+
+    if (ext && ext !== ".pdf" && ext !== ".docx") {
+      return res.status(400).json({
+        message: "Invalid file type. Only .pdf and .docx files are accepted.",
+      });
+    }
+
+    let extractedText = "";
+
+    if (ext === ".pdf" || (!ext && isPdf)) {
+      let parser;
+      try {
+        parser = new PDFParse({ data: req.file.buffer });
+        const pdfResult = await parser.getText();
+        extractedText = pdfResult?.text || "";
+      } catch (pdfErr) {
+        console.warn("[Resume PDF Parse Error]:", pdfErr.message);
+        return res.status(422).json({
+          message:
+            "Unable to read this PDF file. Please upload a valid text-based PDF/DOCX or click Skip.",
+        });
+      } finally {
+        if (parser) {
+          await parser.destroy().catch(() => {});
+        }
+      }
+    } else {
+      try {
+        const docxResult = await mammoth.extractRawText({
+          buffer: req.file.buffer,
+        });
+        extractedText = docxResult?.value || "";
+      } catch (docxErr) {
+        console.warn("[Resume DOCX Parse Error]:", docxErr.message);
+        return res.status(422).json({
+          message:
+            "Unable to read this DOCX file. Please upload a valid Word (.docx) or PDF resume, or click Skip.",
+        });
+      }
+    }
+
+    const cleanedText = String(extractedText || "").trim();
+    if (cleanedText.length < 30) {
+      return res.status(422).json({
+        message:
+          "Could not extract enough readable text from this resume (scanned image PDFs are not supported). Please try another file or click Skip.",
+      });
+    }
+
+    let profile;
+    try {
+      profile = await extractResumeProfile({
+        resumeText: cleanedText,
+        jobFields: SETUP_JOB_FIELDS,
+        experienceLevels: SETUP_EXPERIENCE_LEVELS,
+      });
+    } catch (aiErr) {
+      console.error("[Resume Gemini Analysis Error]:", aiErr.message);
+      return res.status(502).json({
+        message:
+          "We extracted your file, but AI analysis failed temporarily. Please try again or click Skip to fill setup manually.",
+      });
+    }
+
+    return res.status(200).json({
+      ...profile,
+      fileName: originalName,
+    });
+  } catch (error) {
+    console.error("Parse resume error:", error);
+    return res.status(500).json({
+      message:
+        "Unexpected error while processing your resume. Please retry or click Skip.",
+    });
+  }
+};
 
 /**
  * @desc    Dynamically generate sequential Q&A interview round options for field/role/environment
@@ -68,6 +199,7 @@ export const startInterview = async (req, res) => {
       interviewType,
       interviewRound,
       isCodeRound,
+      resumeContext,
     } = req.body;
 
     const resolvedRound =
@@ -75,6 +207,10 @@ export const startInterview = async (req, res) => {
         ? interviewRound.trim()
         : "General / Domain Round";
     const resolvedIsCodeRound = Boolean(isCodeRound);
+    const resolvedResumeContext =
+      typeof resumeContext === "string" && resumeContext.trim()
+        ? resumeContext.trim().slice(0, 3000)
+        : "";
 
     if (
       !jobField ||
@@ -119,6 +255,7 @@ export const startInterview = async (req, res) => {
         isCodeRound: resolvedIsCodeRound,
         qualification: user.qualification,
         previousQuestionsHistory: uniquePreviousQuestions,
+        resumeContext: resolvedResumeContext,
       });
     } catch (genErr) {
       console.error("[Gemini Question Generation Failure]:", genErr);

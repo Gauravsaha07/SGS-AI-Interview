@@ -106,6 +106,91 @@ export const callGeminiWithRetry = async (fn, maxAttempts = 3) => {
   }
 };
 
+export const extractResumeProfile = async ({
+  resumeText,
+  jobFields,
+  experienceLevels,
+}) => {
+  const model = getGeminiModel();
+  if (!model) {
+    throw new Error("AI service is currently unavailable for resume analysis.");
+  }
+
+  const trimmedText = String(resumeText || "").trim().slice(0, 12000);
+  if (trimmedText.length < 30) {
+    throw new Error("Resume text is too short or unreadable.");
+  }
+
+  const prompt = `
+You are an expert technical and career recruiter analyzing a candidate's resume text.
+
+ALLOWED JOB FIELDS (you MUST choose EXACTLY ONE from this exact list):
+${JSON.stringify(jobFields)}
+
+ALLOWED EXPERIENCE LEVELS (you MUST choose EXACTLY ONE from this exact list):
+${JSON.stringify(experienceLevels)}
+
+CANDIDATE RESUME TEXT:
+"""
+${trimmedText}
+"""
+
+TASK:
+1. Identify the candidate's best-matching "jobField" from ALLOWED JOB FIELDS.
+2. Identify their most likely target "jobTitle" (concise 2-5 word role title based on their resume, e.g., "Full Stack Developer", "Data Analyst", "Registered Nurse", "Financial Analyst").
+3. Estimate their total professional work experience (excluding college/school years unless internship-only -> "Fresher") and map it strictly to ONE value from ALLOWED EXPERIENCE LEVELS.
+4. Write a concise, factual "resumeSummary" (max 1500 characters) listing ONLY details actually found in the resume:
+   - Key skills, tools, frameworks, or domain certifications
+   - Specific named projects and what the candidate built/did in them
+   - Past companies/organizations, roles held, and notable measurable outcomes
+   Do NOT invent anything that is not in the resume text.
+
+Return ONLY a valid JSON object without markdown formatting:
+{
+  "jobField": "<exact match from ALLOWED JOB FIELDS>",
+  "jobTitle": "<concise role title>",
+  "experienceLevel": "<exact match from ALLOWED EXPERIENCE LEVELS>",
+  "resumeSummary": "<factual summary of projects, skills, roles, achievements>"
+}
+`;
+
+  const result = await callGeminiWithRetry(() => model.generateContent(prompt));
+  const text = result.response.text();
+  let cleanText = text.replace(/```json/gi, "").replace(/```/g, "").trim();
+
+  const firstBrace = cleanText.indexOf("{");
+  const lastBrace = cleanText.lastIndexOf("}");
+  if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
+    cleanText = cleanText.substring(firstBrace, lastBrace + 1);
+  }
+
+  const parsed = JSON.parse(cleanText);
+
+  const matchedJobField = jobFields.includes(parsed.jobField)
+    ? parsed.jobField
+    : jobFields.find((f) =>
+        f.toLowerCase().includes(String(parsed.jobField || "").toLowerCase())
+      ) || jobFields[0];
+
+  const matchedExperience = experienceLevels.includes(parsed.experienceLevel)
+    ? parsed.experienceLevel
+    : experienceLevels[0];
+
+  const jobTitle = String(parsed.jobTitle || "").trim().slice(0, 120);
+  const resumeSummary = String(parsed.resumeSummary || "").trim().slice(0, 2500);
+
+  if (!jobTitle) {
+    throw new Error("Could not determine a job title from the uploaded resume.");
+  }
+
+  return {
+    jobField: matchedJobField,
+    jobTitle,
+    experienceLevel: matchedExperience,
+    resumeSummary: resumeSummary || trimmedText.slice(0, 1500),
+  };
+};
+
 export const generateInterviewRounds = async ({
   jobField,
   jobTitle,
@@ -249,6 +334,7 @@ export const generateInterviewQuestions = async ({
   isCodeRound = false,
   qualification,
   previousQuestionsHistory = [],
+  resumeContext = "",
 }) => {
   const model = getGeminiModel();
 
@@ -328,6 +414,22 @@ CRITICAL RULES FOR QUESTION GENERATION:
    - Use the Unique ID (${sessionSeed}) to generate fresh, unique questions. Do not generate identical questions across sessions.
 5. Minimum 8 questions required.`;
 
+  const trimmedResumeContext =
+    typeof resumeContext === "string" ? resumeContext.trim().slice(0, 3000) : "";
+
+  const resumeInstruction = trimmedResumeContext
+    ? `
+CANDIDATE RESUME CONTEXT (Provided for this session — use naturally alongside all rules below):
+${trimmedResumeContext}
+
+RESUME-AWARE QUESTION RULES:
+- Naturally weave in references to specific projects, technologies, tools, companies, or accomplishments mentioned in the candidate's resume above where relevant to "${interviewRound}" and "${jobTitle}" (e.g., probing architectural decisions in a named project or practical trade-offs with a listed technology/domain skill).
+- Enhance, do NOT replace, the round-specific, difficulty-calibrated (${difficulty}), and domain-authentic question generation rules.
+- Only reference details actually present in the resume context above — never invent projects or roles.
+- Strictly obey the PERMANENT CANDIDATE QUESTION EXCLUSION LIST even when drawing from resume topics.
+`
+    : "";
+
   const prompt = `
 You are an expert HR and Technical Interviewer conducting a realistic job interview.
 Generate EXACTLY 8 to 10 highly specific, authentic, sequential interview questions for a candidate with the following profile:
@@ -342,7 +444,7 @@ Generate EXACTLY 8 to 10 highly specific, authentic, sequential interview questi
 - Session Unique ID: ${sessionSeed}
 
 ${roundInstruction}
-
+${resumeInstruction}
 ${domainRulesSection}
 ${historyInstruction}
 Return ONLY a valid JSON array of question strings without markdown formatting, e.g.:
@@ -447,7 +549,7 @@ Generate EXACTLY ONE fresh, unique interview question for a candidate with profi
 - Experience: ${experienceLevel}
 - Difficulty: ${difficulty}
 - Interview Round: ${interviewRound} (${isCodeRound ? "Coding/Exercise Round" : isHrBehavioralRound ? "HR / Behavioral Round — either classic career/motivation or situational/behavioral" : "Standard Q&A Round"})
-- Qualification: ${qualification}
+- Qualification: ${qualification}${trimmedResumeContext ? `\n- Candidate Resume Context: ${trimmedResumeContext.slice(0, 800)}` : ""}
 
 CRITICAL: DO NOT repeat or duplicate any of the following previous questions:
 ${Array.from(historyNormalizedSet).slice(-30).map((pastQ) => `- "${pastQ}"`).join("\n")}

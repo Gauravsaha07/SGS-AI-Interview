@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useRef } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, useLocation, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import axios from "axios";
 import { API_URL } from "../config/api";
-import { Sparkles, Play, AlertTriangle, Layers, Briefcase, Award, Gauge, Building2, Coins, ListChecks } from "lucide-react";
+import { Sparkles, Play, AlertTriangle, Layers, Briefcase, Award, Gauge, Building2, Coins, ListChecks, FileText } from "lucide-react";
 
 const JOB_FIELDS = [
   "Tech & Software Development",
@@ -46,10 +46,24 @@ const INITIAL_ROUND_OPTIONS = [
 const InterviewSetupPage = () => {
   const { user, credits, updateCredits } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const resumeData = location.state?.resumeData || null;
 
-  const [jobField, setJobField] = useState(JOB_FIELDS[0]);
-  const [jobTitle, setJobTitle] = useState("");
-  const [experienceLevel, setExperienceLevel] = useState(EXPERIENCE_LEVELS[0]);
+  const initialJobField =
+    resumeData?.jobField && JOB_FIELDS.includes(resumeData.jobField)
+      ? resumeData.jobField
+      : JOB_FIELDS[0];
+  const initialJobTitle =
+    typeof resumeData?.jobTitle === "string" ? resumeData.jobTitle : "";
+  const initialExperienceLevel =
+    resumeData?.experienceLevel &&
+    EXPERIENCE_LEVELS.includes(resumeData.experienceLevel)
+      ? resumeData.experienceLevel
+      : EXPERIENCE_LEVELS[0];
+
+  const [jobField, setJobField] = useState(initialJobField);
+  const [jobTitle, setJobTitle] = useState(initialJobTitle);
+  const [experienceLevel, setExperienceLevel] = useState(initialExperienceLevel);
   const [difficulty, setDifficulty] = useState(DIFFICULTIES[1]);
   const [interviewType, setInterviewType] = useState(INTERVIEW_TYPES[0]);
 
@@ -111,7 +125,7 @@ const InterviewSetupPage = () => {
 
     setLoading(true);
     try {
-      const res = await axios.post(`${API_URL}/interviews/start`, {
+      const payload = {
         jobField,
         jobTitle: jobTitle.trim(),
         experienceLevel,
@@ -119,7 +133,13 @@ const InterviewSetupPage = () => {
         interviewType,
         interviewRound: selectedRound?.name || "Domain & Technical Round",
         isCodeRound: Boolean(selectedRound?.isCodeRound),
-      });
+      };
+
+      if (resumeData?.resumeSummary) {
+        payload.resumeContext = resumeData.resumeSummary;
+      }
+
+      const res = await axios.post(`${API_URL}/interviews/start`, payload);
 
       if (typeof res.data.creditsRemaining === "number") {
         updateCredits(res.data.creditsRemaining);
@@ -179,6 +199,15 @@ const InterviewSetupPage = () => {
         {error && (
           <div className="p-4 rounded-xl bg-rose-50 border border-rose-200/90 text-rose-700 text-xs font-medium">
             {error}
+          </div>
+        )}
+
+        {resumeData && (
+          <div className="p-4 rounded-xl bg-blue-50/70 border border-blue-200/80 text-blue-800 text-xs flex items-start gap-2.5">
+            <FileText className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+            <span>
+              Resume loaded (<strong>{resumeData.fileName || "Uploaded Resume"}</strong>) &mdash; Job Field, Target Role, and Experience Level have been pre-filled below. You can edit any field before starting.
+            </span>
           </div>
         )}
 
