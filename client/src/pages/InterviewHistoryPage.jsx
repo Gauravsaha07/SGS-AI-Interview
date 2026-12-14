@@ -3,6 +3,20 @@ import axios from "axios";
 import { API_URL } from "../config/api";
 import { History, ChevronDown, ChevronUp, Trophy, Calendar, Briefcase, Award, Sparkles, MessageSquare, CheckCircle2, AlertCircle, ShieldAlert } from "lucide-react";
 
+const isTabSwitchTermination = (record) =>
+  Boolean(record && record.status !== "completed" && record.terminationReason === "tab_switch");
+
+const getSessionSummaryText = (record) => {
+  if (!record) return "";
+  if (record.status === "completed") {
+    return record.overallFeedback;
+  }
+  if (isTabSwitchTermination(record)) {
+    return "Interview ended due to suspicious activity (repeated tab switching detected). Score: 0/100.";
+  }
+  return "Incomplete interview session (0/100). This session was abandoned or interrupted before completion.";
+};
+
 const InterviewHistoryPage = () => {
   const [history, setHistory] = useState([]);
   const [selectedInterview, setSelectedInterview] = useState(null);
@@ -33,7 +47,22 @@ const InterviewHistoryPage = () => {
 
     try {
       const res = await axios.get(`${API_URL}/interviews/${id}?transcript=true`);
-      setSelectedInterview(res.data.interview);
+      const detail = res.data.interview;
+      setSelectedInterview(detail);
+      if (detail) {
+        setHistory((prev) =>
+          prev.map((entry) =>
+            entry._id === id
+              ? {
+                  ...entry,
+                  status: detail.status,
+                  terminationReason: detail.terminationReason || "",
+                  overallScore: detail.status === "completed" ? detail.overallScore : 0,
+                }
+              : entry
+          )
+        );
+      }
     } catch (err) {
       console.error("Load transcript error:", err);
     }
@@ -73,7 +102,8 @@ const InterviewHistoryPage = () => {
           {history.map((item) => {
             const isExpanded = selectedInterview?._id === item._id;
             const isCompleted = item.status === "completed";
-            const isTabTerminated = !isCompleted && item.terminationReason === "tab_switch";
+            const isTabTerminated = isTabSwitchTermination(item);
+            const selectedIsTabTerminated = isTabSwitchTermination(selectedInterview);
 
             return (
               <div
@@ -156,7 +186,7 @@ const InterviewHistoryPage = () => {
                             </span>
                           )}
                           {!isCompleted && (
-                            selectedInterview.terminationReason === "tab_switch" ? (
+                            selectedIsTabTerminated ? (
                               <span className="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] border border-rose-200 inline-flex items-center gap-1">
                                 <ShieldAlert className="w-3 h-3" />
                                 Terminated — Suspicious Activity
@@ -168,12 +198,12 @@ const InterviewHistoryPage = () => {
                             )
                           )}
                         </div>
-                        <p className="text-xs text-stone-700 mt-1.5 leading-relaxed">{selectedInterview.overallFeedback}</p>
+                        <p className="text-xs text-stone-700 mt-1.5 leading-relaxed">{getSessionSummaryText(selectedInterview)}</p>
                       </div>
                       <div className={`px-4 py-2 rounded-full font-black text-base border shrink-0 tabular-nums ${
                         isCompleted
                           ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                          : selectedInterview.terminationReason === "tab_switch"
+                          : selectedIsTabTerminated
                           ? "bg-rose-50 text-rose-700 border-rose-200"
                           : "bg-amber-50 text-amber-800 border-amber-200"
                       }`}>

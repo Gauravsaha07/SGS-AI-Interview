@@ -639,7 +639,11 @@ const AdminDashboard = () => {
                         Difficulty: {inv.difficulty} &bull; Exp: {inv.experienceLevel} &bull; Date: {new Date(inv.createdAt).toLocaleDateString()}
                       </div>
                       <div className="text-stone-700 italic">
-                        "{inv.overallFeedback}"
+                        "{inv.status === "completed"
+                          ? inv.overallFeedback
+                          : isTabTerminated
+                          ? "Interview ended due to suspicious activity (repeated tab switching detected). Score: 0/100."
+                          : "Incomplete interview session (0/100). This session was abandoned or interrupted before completion."}"
                       </div>
                     </div>
                   );

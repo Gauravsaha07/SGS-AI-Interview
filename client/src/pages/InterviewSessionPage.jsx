@@ -122,14 +122,21 @@ const InterviewSessionPage = () => {
     setIsFinalizingTermination(true);
     setTerminationError("");
 
-    const maxAttempts = 3;
+    const retryDelays = [1500, 3000, 5000];
+    const maxAttempts = retryDelays.length + 1;
     let lastError = null;
 
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       try {
-        const res = await axios.post(`${API_URL}/interviews/${id}/terminate`, {
-          reason: "tab_switch",
-        });
+        const res = await axios.post(
+          `${API_URL}/interviews/${id}/terminate`,
+          { reason: "tab_switch" },
+          { timeout: 65000 }
+        );
+
+        const confirmedFeedback =
+          res.data?.overallFeedback ||
+          "Interview ended due to suspicious activity (repeated tab switching detected). Score: 0/100.";
 
         setInterview((prev) =>
           prev
@@ -138,9 +145,7 @@ const InterviewSessionPage = () => {
                 status: res.data?.status || "in-progress",
                 terminationReason: res.data?.terminationReason || "tab_switch",
                 overallScore: 0,
-                overallFeedback:
-                  res.data?.overallFeedback ||
-                  "Interview ended due to suspicious activity (repeated tab switching detected). Score: 0/100.",
+                overallFeedback: confirmedFeedback,
                 questions: Array.isArray(res.data?.questions)
                   ? res.data.questions
                   : prev.questions,
@@ -150,9 +155,7 @@ const InterviewSessionPage = () => {
 
         setIsFinalizingTermination(false);
         setTerminatedSummary({
-          overallFeedback:
-            res.data?.overallFeedback ||
-            "Interview ended due to suspicious activity (repeated tab switching detected). Score: 0/100.",
+          overallFeedback: confirmedFeedback,
           fromReload: false,
         });
         return;
@@ -163,7 +166,9 @@ const InterviewSessionPage = () => {
           break;
         }
         if (attempt < maxAttempts) {
-          await new Promise((resolve) => setTimeout(resolve, attempt * 1000));
+          await new Promise((resolve) =>
+            setTimeout(resolve, retryDelays[attempt - 1] || 3000)
+          );
         }
       }
     }
@@ -433,15 +438,17 @@ const InterviewSessionPage = () => {
 
   if (isFinalizingTermination) {
     return (
-      <div className="flex-1 flex items-center justify-center p-8 text-stone-600">
-        <div className="max-w-md w-full bg-white p-8 rounded-2xl border border-rose-200/90 shadow-sm text-center space-y-4">
+      <div className="max-w-3xl mx-auto px-4 py-12">
+        <div className="bg-white p-8 sm:p-12 rounded-2xl border border-rose-200/90 shadow-sm text-center space-y-6">
           <div className="w-12 h-12 rounded-full border-4 border-rose-600 border-t-transparent animate-spin mx-auto"></div>
-          <h2 className="text-lg font-extrabold text-stone-950">
-            Ending Interview — Saving Session Record...
-          </h2>
-          <p className="text-xs text-stone-600 leading-relaxed">
-            Repeated tab switching detected. Please wait a moment while we finalize your session transcript before redirecting.
-          </p>
+          <div className="space-y-2">
+            <h2 className="text-2xl font-extrabold text-stone-950 tracking-tight">
+              Ending Interview — Saving Session Record...
+            </h2>
+            <p className="text-xs sm:text-sm text-stone-600 leading-relaxed max-w-lg mx-auto">
+              Repeated tab switching detected. Waiting for server confirmation before finalizing your transcript — this may take a few moments if the server is waking up.
+            </p>
+          </div>
         </div>
       </div>
     );
@@ -449,28 +456,46 @@ const InterviewSessionPage = () => {
 
   if (terminationError) {
     return (
-      <div className="max-w-xl mx-auto my-12 p-8 bg-white rounded-2xl border border-rose-200/90 shadow-sm text-center space-y-5">
-        <ShieldAlert className="w-12 h-12 text-rose-600 mx-auto" />
-        <div className="space-y-2">
-          <h2 className="text-xl font-bold text-stone-950">
-            Interview Ended — Confirmation Pending
-          </h2>
-          <p className="text-xs text-stone-600 leading-relaxed">{terminationError}</p>
-        </div>
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-          <button
-            type="button"
-            onClick={persistTabTermination}
-            className="w-full sm:w-auto px-6 py-3 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-semibold transition-colors"
-          >
-            Retry Ending Session
-          </button>
-          <Link
-            to="/dashboard"
-            className="w-full sm:w-auto px-6 py-3 bg-white hover:bg-stone-100 text-stone-800 border border-stone-200/90 rounded-xl text-xs font-semibold transition-colors"
-          >
-            Return to Dashboard
-          </Link>
+      <div className="max-w-3xl mx-auto px-4 py-12">
+        <div className="bg-white p-8 sm:p-12 rounded-2xl border border-rose-200/90 shadow-sm text-center space-y-8">
+          <div className="w-16 h-16 rounded-2xl bg-rose-600 flex items-center justify-center mx-auto shadow-sm">
+            <ShieldAlert className="w-8 h-8 text-white" />
+          </div>
+
+          <div className="space-y-2">
+            <h1 className="text-3xl font-extrabold text-stone-950 tracking-tight">
+              Interview Ended — Confirmation Pending
+            </h1>
+            {interview && (
+              <p className="text-sm text-stone-600">
+                Role: <strong className="text-stone-900">{interview.jobTitle}</strong> &bull; Sector: <strong className="text-stone-900">{interview.jobField}</strong>
+              </p>
+            )}
+          </div>
+
+          <div className="p-6 rounded-2xl bg-rose-50/70 border border-rose-200/90 text-left space-y-2">
+            <h4 className="text-xs font-bold text-rose-700 uppercase tracking-wider flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 text-rose-600" />
+              Save Confirmation Needed
+            </h4>
+            <p className="text-sm text-stone-700 leading-relaxed">{terminationError}</p>
+          </div>
+
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
+            <button
+              type="button"
+              onClick={persistTabTermination}
+              className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-xs shadow-sm transition-all"
+            >
+              Retry Ending Session
+            </button>
+            <Link
+              to="/dashboard"
+              className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-white hover:bg-stone-100 text-stone-800 border border-stone-200/90 shadow-sm font-semibold text-xs transition-all"
+            >
+              Return to Dashboard
+            </Link>
+          </div>
         </div>
       </div>
     );
