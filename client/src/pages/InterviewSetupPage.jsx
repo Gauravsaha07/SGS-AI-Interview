@@ -37,6 +37,10 @@ const INTERVIEW_TYPES = [
   "Hospital / Clinical",
   "School / University",
   "Armed Forces Board",
+  "Bank / Financial Institution",
+  "Agribusiness / Farm Enterprise",
+  "Architecture / Design Studio",
+  "Law Firm / Corporate Legal",
 ];
 
 const INITIAL_ROUND_OPTIONS = [
