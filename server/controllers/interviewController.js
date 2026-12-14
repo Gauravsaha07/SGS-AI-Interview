@@ -345,6 +345,10 @@ export const submitAnswer = async (req, res) => {
       return res.status(400).json({ message: "This interview has already been completed" });
     }
 
+    if (interview.terminationReason) {
+      return res.status(400).json({ message: "This interview session was terminated and can no longer accept answers" });
+    }
+
     const idx = Number(questionIndex);
     if (idx < 0 || idx >= interview.questions.length) {
       return res.status(400).json({ message: "Invalid question index" });
@@ -427,6 +431,54 @@ export const submitAnswer = async (req, res) => {
 };
 
 /**
+ * @desc    Terminate an active interview early due to tab-switch / suspicious activity detection
+ * @route   POST /api/interviews/:id/terminate
+ * @access  Private (Candidate)
+ */
+export const terminateInterview = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { reason } = req.body || {};
+
+    const interview = await Interview.findOne({
+      _id: id,
+      user: req.user._id,
+    });
+
+    if (!interview) {
+      return res.status(404).json({ message: "Interview session not found" });
+    }
+
+    if (interview.status === "completed") {
+      return res.status(400).json({ message: "This interview has already been completed" });
+    }
+
+    const resolvedReason =
+      typeof reason === "string" && reason.trim() ? reason.trim() : "tab_switch";
+
+    interview.status = "in-progress";
+    interview.overallScore = 0;
+    interview.terminationReason = resolvedReason;
+    interview.overallFeedback =
+      "Interview ended due to suspicious activity (repeated tab switching detected). Score: 0/100.";
+
+    await interview.save();
+
+    return res.status(200).json({
+      message: "Interview session terminated due to suspicious activity.",
+      interviewId: interview._id,
+      status: interview.status,
+      terminationReason: interview.terminationReason,
+      overallScore: 0,
+      overallFeedback: interview.overallFeedback,
+    });
+  } catch (error) {
+    console.error("Terminate interview error:", error);
+    return res.status(500).json({ message: error.message || "Server Error" });
+  }
+};
+
+/**
  * @desc    Get candidate's interview history
  * @route   GET /api/interviews/history
  * @access  Private (Candidate)
@@ -435,7 +487,7 @@ export const getInterviewHistory = async (req, res) => {
   try {
     const interviews = await Interview.find({ user: req.user._id })
       .sort({ createdAt: -1 })
-      .select("jobField jobTitle experienceLevel difficulty interviewType interviewRound isCodeRound status overallScore createdAt questions");
+      .select("jobField jobTitle experienceLevel difficulty interviewType interviewRound isCodeRound status terminationReason overallScore createdAt questions");
 
     const historySummary = interviews.map((inv) => {
       const isCompleted = inv.status === "completed";
@@ -453,6 +505,7 @@ export const getInterviewHistory = async (req, res) => {
         interviewRound: inv.interviewRound || "",
         isCodeRound: Boolean(inv.isCodeRound),
         status: inv.status,
+        terminationReason: inv.terminationReason || "",
         overallScore: isCompleted ? inv.overallScore : 0,
         totalQuestions: isCompleted ? inv.questions.length : askedQuestions.length,
         createdAt: inv.createdAt,
@@ -491,7 +544,10 @@ export const getInterviewById = async (req, res) => {
 
     resultInterview.overallScore = isCompleted ? interview.overallScore : 0;
     if (!isCompleted) {
-      resultInterview.overallFeedback = "Incomplete interview session (0/100). This session was abandoned or interrupted before completion.";
+      resultInterview.overallFeedback =
+        interview.terminationReason === "tab_switch"
+          ? "Interview ended due to suspicious activity (repeated tab switching detected). Score: 0/100."
+          : "Incomplete interview session (0/100). This session was abandoned or interrupted before completion.";
     }
 
     return res.status(200).json({ interview: resultInterview });

@@ -111,6 +111,7 @@ const CandidateDashboard = () => {
 
                     {recentInterviews.map((inv) => {
                       const isCompleted = inv.status === "completed";
+                      const isTabTerminated = !isCompleted && inv.terminationReason === "tab_switch";
                       const scoreVal = isCompleted ? inv.overallScore : 0;
                       const barWidthClass =
                         scoreVal >= 90
@@ -138,6 +139,8 @@ const CandidateDashboard = () => {
                             <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border tabular-nums ${
                               isCompleted
                                 ? "bg-emerald-50 text-emerald-700 border-emerald-200/80"
+                                : isTabTerminated
+                                ? "bg-rose-50 text-rose-700 border-rose-200/80"
                                 : "bg-amber-50 text-amber-800 border-amber-200/80"
                             }`}>
                               {isCompleted ? `${inv.overallScore}/100` : "0/100"}
@@ -160,7 +163,7 @@ const CandidateDashboard = () => {
                             <div className="h-1.5 w-full bg-stone-100 rounded-full overflow-hidden">
                               <div
                                 className={`h-full rounded-full transition-all ${
-                                  isCompleted ? "bg-blue-600" : "bg-amber-500"
+                                  isCompleted ? "bg-blue-600" : isTabTerminated ? "bg-rose-500" : "bg-amber-500"
                                 } ${barWidthClass}`}
                               ></div>
                             </div>

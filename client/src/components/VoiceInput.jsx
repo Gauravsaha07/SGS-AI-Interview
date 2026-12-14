@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Mic, MicOff, Volume2, AlertCircle } from "lucide-react";
 
-const VoiceInput = ({ onTranscript, textValue = "" }) => {
+const VoiceInput = ({ onTranscript, textValue = "", onMicActivity }) => {
   const [isListening, setIsListening] = useState(false);
   const [recognition, setRecognition] = useState(null);
   const [isSupported, setIsSupported] = useState(true);
@@ -35,9 +35,14 @@ const VoiceInput = ({ onTranscript, textValue = "" }) => {
       }
     };
 
+    rec.onstart = () => {
+      onMicActivity?.("started");
+    };
+
     rec.onerror = (event) => {
       console.error("Speech recognition error:", event.error);
       setIsListening(false);
+      onMicActivity?.("ended");
     };
 
     rec.onend = () => {
@@ -45,6 +50,12 @@ const VoiceInput = ({ onTranscript, textValue = "" }) => {
     };
 
     setRecognition(rec);
+
+    return () => {
+      try {
+        rec.stop();
+      } catch (_) {}
+    };
   }, []);
 
   const toggleListening = () => {
@@ -53,12 +64,15 @@ const VoiceInput = ({ onTranscript, textValue = "" }) => {
     if (isListening) {
       recognition.stop();
       setIsListening(false);
+      onMicActivity?.("ended");
     } else {
       try {
+        onMicActivity?.("starting");
         recognition.start();
         setIsListening(true);
       } catch (err) {
         console.error("Error starting speech recognition:", err);
+        onMicActivity?.("ended");
       }
     }
   };

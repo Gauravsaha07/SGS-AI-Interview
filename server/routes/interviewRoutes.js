@@ -5,6 +5,7 @@ import {
   getInterviewRoundOptions,
   startInterview,
   submitAnswer,
+  terminateInterview,
   getInterviewHistory,
   getInterviewById,
 } from "../controllers/interviewController.js";
@@ -37,6 +38,7 @@ router.post("/parse-resume", protect, handleResumeUpload, parseResume);
 router.post("/rounds", protect, getInterviewRoundOptions);
 router.post("/start", protect, startInterview);
 router.post("/:id/answer", protect, submitAnswer);
+router.post("/:id/terminate", protect, terminateInterview);
 router.get("/history", protect, getInterviewHistory);
 router.get("/:id", protect, getInterviewById);
 

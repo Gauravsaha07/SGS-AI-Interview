@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { API_URL } from "../config/api";
-import { History, ChevronDown, ChevronUp, Trophy, Calendar, Briefcase, Award, Sparkles, MessageSquare, CheckCircle2, AlertCircle } from "lucide-react";
+import { History, ChevronDown, ChevronUp, Trophy, Calendar, Briefcase, Award, Sparkles, MessageSquare, CheckCircle2, AlertCircle, ShieldAlert } from "lucide-react";
 
 const InterviewHistoryPage = () => {
   const [history, setHistory] = useState([]);
@@ -73,6 +73,7 @@ const InterviewHistoryPage = () => {
           {history.map((item) => {
             const isExpanded = selectedInterview?._id === item._id;
             const isCompleted = item.status === "completed";
+            const isTabTerminated = !isCompleted && item.terminationReason === "tab_switch";
 
             return (
               <div
@@ -106,6 +107,10 @@ const InterviewHistoryPage = () => {
                           <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold border border-emerald-200/80 text-[10px] inline-flex items-center gap-1">
                             <CheckCircle2 className="w-3 h-3" /> Completed
                           </span>
+                        ) : isTabTerminated ? (
+                          <span className="px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 font-bold border border-rose-200/80 text-[10px] inline-flex items-center gap-1">
+                            <ShieldAlert className="w-3 h-3" /> Terminated — Suspicious Activity
+                          </span>
                         ) : (
                           <span className="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 font-bold border border-amber-200/80 text-[10px] inline-flex items-center gap-1">
                             <AlertCircle className="w-3 h-3" /> Incomplete
@@ -128,7 +133,7 @@ const InterviewHistoryPage = () => {
                   <div className="flex items-center gap-4 self-end sm:self-center">
                     <div className="text-right">
                       <div className="text-[10px] uppercase tracking-wider text-stone-400 font-bold">Overall Score</div>
-                      <div className={`text-xl font-extrabold tabular-nums ${isCompleted ? "text-emerald-600" : "text-amber-600"}`}>
+                      <div className={`text-xl font-extrabold tabular-nums ${isCompleted ? "text-emerald-600" : isTabTerminated ? "text-rose-600" : "text-amber-600"}`}>
                         {isCompleted ? item.overallScore : 0} / 100
                       </div>
                     </div>
@@ -151,15 +156,26 @@ const InterviewHistoryPage = () => {
                             </span>
                           )}
                           {!isCompleted && (
-                            <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] border border-amber-200">
-                              Session Incomplete / Abandoned
-                            </span>
+                            selectedInterview.terminationReason === "tab_switch" ? (
+                              <span className="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] border border-rose-200 inline-flex items-center gap-1">
+                                <ShieldAlert className="w-3 h-3" />
+                                Terminated — Suspicious Activity
+                              </span>
+                            ) : (
+                              <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] border border-amber-200">
+                                Session Incomplete / Abandoned
+                              </span>
+                            )
                           )}
                         </div>
                         <p className="text-xs text-stone-700 mt-1.5 leading-relaxed">{selectedInterview.overallFeedback}</p>
                       </div>
                       <div className={`px-4 py-2 rounded-full font-black text-base border shrink-0 tabular-nums ${
-                        isCompleted ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-amber-50 text-amber-800 border-amber-200"
+                        isCompleted
+                          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                          : selectedInterview.terminationReason === "tab_switch"
+                          ? "bg-rose-50 text-rose-700 border-rose-200"
+                          : "bg-amber-50 text-amber-800 border-amber-200"
                       }`}>
                         Overall Score: {isCompleted ? selectedInterview.overallScore : 0} / 100
                       </div>

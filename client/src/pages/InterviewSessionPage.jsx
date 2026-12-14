@@ -1,9 +1,10 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import axios from "axios";
 import { API_URL } from "../config/api";
 import VoiceInput from "../components/VoiceInput";
-import { Sparkles, Send, CheckCircle2, ArrowRight, Trophy, AlertCircle, Award, Lightbulb, MessageSquareQuote, Check, XCircle } from "lucide-react";
+import Toast from "../components/Toast";
+import { Sparkles, Send, CheckCircle2, ArrowRight, Trophy, AlertCircle, Award, Lightbulb, MessageSquareQuote, Check, XCircle, ShieldAlert } from "lucide-react";
 
 const InterviewSessionPage = () => {
   const { id } = useParams();
@@ -21,8 +22,30 @@ const InterviewSessionPage = () => {
   const [error, setError] = useState("");
 
   const [finalSummary, setFinalSummary] = useState(null);
+  const [warningToast, setWarningToast] = useState(null);
+  const [terminatedSummary, setTerminatedSummary] = useState(null);
+  const [redirectSeconds, setRedirectSeconds] = useState(null);
+
+  const strikeCountRef = useRef(0);
+  const isAwayRef = useRef(false);
+  const lastStrikeAtRef = useRef(0);
+  const blurTimerRef = useRef(null);
+  const isMicFlowActiveRef = useRef(false);
+  const micFlowTimerRef = useRef(null);
+  const isUnloadingRef = useRef(false);
+  const isTerminatingRef = useRef(false);
 
   useEffect(() => {
+    strikeCountRef.current = 0;
+    isAwayRef.current = false;
+    lastStrikeAtRef.current = 0;
+    isMicFlowActiveRef.current = false;
+    isUnloadingRef.current = false;
+    isTerminatingRef.current = false;
+    setWarningToast(null);
+    setTerminatedSummary(null);
+    setRedirectSeconds(null);
+
     const fetchInterview = async () => {
       try {
         const res = await axios.get(`${API_URL}/interviews/${id}`);
@@ -35,6 +58,14 @@ const InterviewSessionPage = () => {
             overallScore: inv.overallScore,
             overallFeedback: inv.overallFeedback,
           });
+        } else if (inv.terminationReason === "tab_switch") {
+          isTerminatingRef.current = true;
+          setTerminatedSummary({
+            overallFeedback:
+              inv.overallFeedback ||
+              "Interview ended due to suspicious activity (repeated tab switching detected). Score: 0/100.",
+            fromReload: true,
+          });
         }
       } catch (err) {
         console.error("Fetch interview session error:", err);
@@ -45,6 +76,230 @@ const InterviewSessionPage = () => {
     };
     fetchInterview();
   }, [id]);
+
+  const isSessionActive = Boolean(
+    !loading &&
+      !error &&
+      interview &&
+      interview.status !== "completed" &&
+      !interview.terminationReason &&
+      !finalSummary &&
+      !terminatedSummary
+  );
+
+  const handleMicActivity = useCallback((phase) => {
+    if (phase === "starting") {
+      isMicFlowActiveRef.current = true;
+      if (blurTimerRef.current) {
+        clearTimeout(blurTimerRef.current);
+        blurTimerRef.current = null;
+      }
+      if (micFlowTimerRef.current) {
+        clearTimeout(micFlowTimerRef.current);
+      }
+      micFlowTimerRef.current = setTimeout(() => {
+        isMicFlowActiveRef.current = false;
+        micFlowTimerRef.current = null;
+      }, 15000);
+    } else if (phase === "started" || phase === "ended") {
+      if (micFlowTimerRef.current) {
+        clearTimeout(micFlowTimerRef.current);
+      }
+      micFlowTimerRef.current = setTimeout(() => {
+        isMicFlowActiveRef.current = false;
+        micFlowTimerRef.current = null;
+      }, 400);
+    }
+  }, []);
+
+  const triggerTabTermination = useCallback(async () => {
+    if (isTerminatingRef.current) return;
+    isTerminatingRef.current = true;
+    setWarningToast(null);
+    setShowReviewModal(false);
+
+    const fallbackFeedback =
+      "Interview ended due to suspicious activity (repeated tab switching detected). Score: 0/100.";
+
+    setTerminatedSummary({
+      overallFeedback: fallbackFeedback,
+      fromReload: false,
+    });
+
+    try {
+      const res = await axios.post(`${API_URL}/interviews/${id}/terminate`, {
+        reason: "tab_switch",
+      });
+      if (res.data?.overallFeedback) {
+        setTerminatedSummary({
+          overallFeedback: res.data.overallFeedback,
+          fromReload: false,
+        });
+      }
+    } catch (err) {
+      console.error("Terminate interview error:", err);
+    }
+  }, [id]);
+
+  const handleStrikeDetection = useCallback(() => {
+    if (isUnloadingRef.current || isTerminatingRef.current || isAwayRef.current) return;
+
+    const now = Date.now();
+    if (now - lastStrikeAtRef.current < 1000) return;
+
+    isAwayRef.current = true;
+    lastStrikeAtRef.current = now;
+
+    const nextStrike = strikeCountRef.current + 1;
+    strikeCountRef.current = nextStrike;
+
+    if (nextStrike === 1) {
+      setWarningToast({
+        id: now,
+        variant: "warning",
+        title: "Tab Switch Detected (Warning 1 of 2)",
+        message:
+          "Tab switch detected. Please remain on this page — leaving again may end your interview.",
+      });
+    } else if (nextStrike === 2) {
+      setWarningToast({
+        id: now,
+        variant: "danger",
+        title: "Final Warning (Warning 2 of 2)",
+        message:
+          "Final warning: switching tabs one more time will immediately end this interview.",
+      });
+    } else {
+      triggerTabTermination();
+    }
+  }, [triggerTabTermination]);
+
+  useEffect(() => {
+    if (!isSessionActive) return;
+
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        if (blurTimerRef.current) {
+          clearTimeout(blurTimerRef.current);
+          blurTimerRef.current = null;
+        }
+        if (isMicFlowActiveRef.current) {
+          isMicFlowActiveRef.current = false;
+        }
+        handleStrikeDetection();
+      } else if (document.hasFocus()) {
+        isAwayRef.current = false;
+      }
+    };
+
+    const onWindowBlur = () => {
+      if (isUnloadingRef.current || isTerminatingRef.current || isAwayRef.current) return;
+      if (isMicFlowActiveRef.current && !document.hidden) return;
+
+      if (blurTimerRef.current) {
+        clearTimeout(blurTimerRef.current);
+      }
+      blurTimerRef.current = setTimeout(() => {
+        blurTimerRef.current = null;
+        if (isUnloadingRef.current || isTerminatingRef.current || isAwayRef.current) return;
+        if (isMicFlowActiveRef.current && !document.hidden) return;
+        if (document.hidden || !document.hasFocus()) {
+          handleStrikeDetection();
+        }
+      }, 150);
+    };
+
+    const onWindowFocus = () => {
+      if (blurTimerRef.current) {
+        clearTimeout(blurTimerRef.current);
+        blurTimerRef.current = null;
+      }
+      if (!document.hidden) {
+        isAwayRef.current = false;
+      }
+      if (isMicFlowActiveRef.current) {
+        if (micFlowTimerRef.current) {
+          clearTimeout(micFlowTimerRef.current);
+        }
+        micFlowTimerRef.current = setTimeout(() => {
+          isMicFlowActiveRef.current = false;
+          micFlowTimerRef.current = null;
+        }, 400);
+      }
+    };
+
+    const onUnloadIntent = () => {
+      isUnloadingRef.current = true;
+      if (blurTimerRef.current) {
+        clearTimeout(blurTimerRef.current);
+        blurTimerRef.current = null;
+      }
+    };
+
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener("blur", onWindowBlur);
+    window.addEventListener("focus", onWindowFocus);
+    window.addEventListener("beforeunload", onUnloadIntent);
+    window.addEventListener("pagehide", onUnloadIntent);
+
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("blur", onWindowBlur);
+      window.removeEventListener("focus", onWindowFocus);
+      window.removeEventListener("beforeunload", onUnloadIntent);
+      window.removeEventListener("pagehide", onUnloadIntent);
+      if (blurTimerRef.current) {
+        clearTimeout(blurTimerRef.current);
+        blurTimerRef.current = null;
+      }
+      if (micFlowTimerRef.current) {
+        clearTimeout(micFlowTimerRef.current);
+        micFlowTimerRef.current = null;
+      }
+    };
+  }, [isSessionActive, handleStrikeDetection]);
+
+  useEffect(() => {
+    if (!terminatedSummary || terminatedSummary.fromReload) return;
+
+    let intervalId = null;
+
+    const startCountdown = () => {
+      if (intervalId !== null || document.hidden) return;
+      setRedirectSeconds(6);
+      intervalId = setInterval(() => {
+        setRedirectSeconds((prev) => {
+          if (prev === null || prev <= 1) {
+            clearInterval(intervalId);
+            navigate("/dashboard", { replace: true });
+            return 0;
+          }
+          return prev - 1;
+        });
+      }, 1000);
+    };
+
+    if (!document.hidden) {
+      startCountdown();
+    }
+
+    const onReturn = () => {
+      if (!document.hidden) {
+        startCountdown();
+      }
+    };
+
+    document.addEventListener("visibilitychange", onReturn);
+    window.addEventListener("focus", onReturn);
+
+    return () => {
+      document.removeEventListener("visibilitychange", onReturn);
+      window.removeEventListener("focus", onReturn);
+      if (intervalId !== null) {
+        clearInterval(intervalId);
+      }
+    };
+  }, [terminatedSummary, navigate]);
 
   const currentQuestion = interview?.questions?.[currentQuestionIndex];
   const totalQuestions = interview?.questions?.length || 0;
@@ -64,6 +319,8 @@ const InterviewSessionPage = () => {
 
       const { aiReview, isLastQuestion, overallScore, overallFeedback, nextQuestionIndex } = res.data;
 
+      if (isTerminatingRef.current) return;
+
       setReviewData(aiReview);
       setShowReviewModal(true);
 
@@ -75,6 +332,7 @@ const InterviewSessionPage = () => {
       }
 
     } catch (err) {
+      if (isTerminatingRef.current) return;
       console.error("Submit answer error:", err);
       setError(err.response?.data?.message || "Failed to evaluate answer");
     } finally {
@@ -116,6 +374,74 @@ const InterviewSessionPage = () => {
         <Link to="/dashboard" className="inline-block px-5 py-2.5 bg-stone-900 hover:bg-blue-600 text-white rounded-xl text-xs font-semibold transition-colors">
           Return to Dashboard
         </Link>
+      </div>
+    );
+  }
+
+  if (terminatedSummary) {
+    return (
+      <div className="max-w-3xl mx-auto px-4 py-12">
+        <div className="bg-white p-8 sm:p-12 rounded-2xl border border-rose-200/90 shadow-sm text-center space-y-8">
+
+          <div className="w-16 h-16 rounded-2xl bg-rose-600 flex items-center justify-center mx-auto shadow-sm">
+            <ShieldAlert className="w-8 h-8 text-white" />
+          </div>
+
+          <div className="space-y-2">
+            <h1 className="text-3xl font-extrabold text-stone-950 tracking-tight">
+              Interview Ended — Suspicious Activity Detected
+            </h1>
+            {interview && (
+              <p className="text-sm text-stone-600">
+                Role: <strong className="text-stone-900">{interview.jobTitle}</strong> &bull; Sector: <strong className="text-stone-900">{interview.jobField}</strong>
+              </p>
+            )}
+          </div>
+
+          <div className="p-6 rounded-2xl bg-rose-50/70 border border-rose-200/90 inline-block max-w-sm mx-auto w-full">
+            <div className="text-[11px] uppercase tracking-[0.14em] text-rose-500 font-bold mb-1">
+              Session Score
+            </div>
+            <div className="text-5xl font-black text-rose-600 tabular-nums">
+              0 / 100
+            </div>
+          </div>
+
+          <div className="p-6 rounded-2xl bg-stone-50 border border-stone-200/90 text-left space-y-2">
+            <h4 className="text-xs font-bold text-rose-700 uppercase tracking-wider flex items-center gap-2">
+              <ShieldAlert className="w-4 h-4 text-rose-600" />
+              Reason for Termination
+            </h4>
+            <p className="text-sm text-stone-700 leading-relaxed">
+              {terminatedSummary.overallFeedback}
+            </p>
+            <p className="text-xs text-stone-500 leading-relaxed">
+              Any answers you submitted prior to termination have been saved in your Interview History. The session credit used to start this interview is not refunded.
+            </p>
+          </div>
+
+          {redirectSeconds !== null && (
+            <p className="text-xs font-semibold text-stone-500 tabular-nums">
+              Returning to Dashboard in {redirectSeconds} second{redirectSeconds === 1 ? "" : "s"}...
+            </p>
+          )}
+
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
+            <Link
+              to="/dashboard"
+              className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-stone-900 hover:bg-blue-600 text-white font-semibold text-xs shadow-sm flex items-center justify-center gap-2 transition-all"
+            >
+              Return to Dashboard
+            </Link>
+            <Link
+              to="/history"
+              className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-white hover:bg-stone-100 text-stone-800 border border-stone-200/90 shadow-sm font-semibold text-xs transition-all"
+            >
+              View Interview History
+            </Link>
+          </div>
+
+        </div>
       </div>
     );
   }
@@ -178,6 +504,7 @@ const InterviewSessionPage = () => {
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-8 space-y-6">
+      <Toast toast={warningToast} onDismiss={() => setWarningToast(null)} />
       
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-stone-200/90 shadow-sm">
         <div>
@@ -234,7 +561,11 @@ const InterviewSessionPage = () => {
                   {interview.isCodeRound ? "Your Code / Solution" : "Your Answer"}
                 </label>
                 {!interview.isCodeRound && (
-                  <VoiceInput onTranscript={setAnswerText} textValue={answerText} />
+                  <VoiceInput
+                    onTranscript={setAnswerText}
+                    textValue={answerText}
+                    onMicActivity={handleMicActivity}
+                  />
                 )}
               </div>
 

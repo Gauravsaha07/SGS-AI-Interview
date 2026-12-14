@@ -75,6 +75,10 @@ const interviewSchema = new mongoose.Schema(
       enum: ["in-progress", "completed"],
       default: "in-progress",
     },
+    terminationReason: {
+      type: String,
+      default: "",
+    },
     currentQuestionIndex: {
       type: Number,
       default: 0,

@@ -618,20 +618,32 @@ const AdminDashboard = () => {
               </div>
             ) : (
               <div className="space-y-4">
-                {candidateInterviewsModal.interviews?.map((inv) => (
-                  <div key={inv._id} className="p-4 rounded-xl bg-stone-50 border border-stone-200/90 space-y-2 text-xs">
-                    <div className="flex items-center justify-between font-bold text-stone-950">
-                      <span>{inv.jobTitle} ({inv.jobField})</span>
-                      <span className="text-emerald-600 tabular-nums">Score: {inv.overallScore}/100</span>
+                {candidateInterviewsModal.interviews?.map((inv) => {
+                  const isTabTerminated = inv.status !== "completed" && inv.terminationReason === "tab_switch";
+                  return (
+                    <div key={inv._id} className="p-4 rounded-xl bg-stone-50 border border-stone-200/90 space-y-2 text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-2 font-bold text-stone-950">
+                        <span className="flex flex-wrap items-center gap-2">
+                          <span>{inv.jobTitle} ({inv.jobField})</span>
+                          {isTabTerminated && (
+                            <span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-200 text-[10px] font-bold">
+                              Terminated — Suspicious Activity
+                            </span>
+                          )}
+                        </span>
+                        <span className={`tabular-nums ${isTabTerminated ? "text-rose-600" : "text-emerald-600"}`}>
+                          Score: {inv.status === "completed" ? inv.overallScore : 0}/100
+                        </span>
+                      </div>
+                      <div className="text-stone-500">
+                        Difficulty: {inv.difficulty} &bull; Exp: {inv.experienceLevel} &bull; Date: {new Date(inv.createdAt).toLocaleDateString()}
+                      </div>
+                      <div className="text-stone-700 italic">
+                        "{inv.overallFeedback}"
+                      </div>
                     </div>
-                    <div className="text-stone-500">
-                      Difficulty: {inv.difficulty} &bull; Exp: {inv.experienceLevel} &bull; Date: {new Date(inv.createdAt).toLocaleDateString()}
-                    </div>
-                    <div className="text-stone-700 italic">
-                      "{inv.overallFeedback}"
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
