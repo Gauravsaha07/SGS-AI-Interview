@@ -367,8 +367,8 @@ export const submitAnswer = async (req, res) => {
       nextQuestionOriginal: nextQuestionObj ? nextQuestionObj.question : "",
     });
 
-    interview.questions[idx].candidateAnswer = answerText;
-    interview.questions[idx].aiReview = {
+    const answeredAt = new Date();
+    const updatedAiReview = {
       strengths: aiReviewResult.strengths || "",
       missing: aiReviewResult.missing || "",
       betterAnswer: aiReviewResult.betterAnswer || "",
@@ -381,7 +381,10 @@ export const submitAnswer = async (req, res) => {
       rawText: aiReviewResult.rawText || "",
       score: aiReviewResult.score || 0,
     };
-    interview.questions[idx].answeredAt = new Date();
+
+    interview.questions[idx].candidateAnswer = answerText;
+    interview.questions[idx].aiReview = updatedAiReview;
+    interview.questions[idx].answeredAt = answeredAt;
 
     if (nextQuestionObj && aiReviewResult.adaptedNextQuestion) {
       interview.questions[idx + 1].question = aiReviewResult.adaptedNextQuestion;
@@ -389,20 +392,50 @@ export const submitAnswer = async (req, res) => {
 
     const isLastQuestion = idx === interview.questions.length - 1;
 
+    const updateFields = {
+      [`questions.${idx}.candidateAnswer`]: answerText,
+      [`questions.${idx}.aiReview`]: updatedAiReview,
+      [`questions.${idx}.answeredAt`]: answeredAt,
+    };
+
+    if (nextQuestionObj && aiReviewResult.adaptedNextQuestion) {
+      updateFields[`questions.${idx + 1}.question`] = aiReviewResult.adaptedNextQuestion;
+    }
+
+    let nextOverallScore = 0;
+    let nextOverallFeedback = interview.overallFeedback;
+
     if (isLastQuestion) {
       const { overallScore, overallFeedback } = await calculateCompositeScore(
         interview.questions
       );
-      interview.status = "completed";
-      interview.overallScore = overallScore;
-      interview.overallFeedback = overallFeedback;
-      interview.currentQuestionIndex = idx;
+      nextOverallScore = overallScore;
+      nextOverallFeedback = overallFeedback;
+      updateFields.status = "completed";
+      updateFields.overallScore = overallScore;
+      updateFields.overallFeedback = overallFeedback;
+      updateFields.currentQuestionIndex = idx;
     } else {
-      interview.currentQuestionIndex = idx + 1;
-      interview.overallScore = 0;
+      updateFields.currentQuestionIndex = idx + 1;
+      updateFields.overallScore = 0;
     }
 
-    await interview.save();
+    const updatedInterview = await Interview.findOneAndUpdate(
+      {
+        _id: id,
+        user: req.user._id,
+        status: { $ne: "completed" },
+        terminationReason: { $in: ["", null] },
+      },
+      { $set: updateFields },
+      { new: true }
+    );
+
+    if (!updatedInterview) {
+      return res.status(400).json({
+        message: "This interview session is no longer active and cannot accept answers",
+      });
+    }
 
     return res.status(200).json({
       questionIndex: idx,
@@ -420,9 +453,9 @@ export const submitAnswer = async (req, res) => {
       },
       isLastQuestion,
       nextQuestionIndex: isLastQuestion ? null : idx + 1,
-      nextQuestion: isLastQuestion ? null : interview.questions[idx + 1],
-      overallScore: interview.overallScore,
-      overallFeedback: interview.overallFeedback,
+      nextQuestion: isLastQuestion ? null : updatedInterview.questions[idx + 1],
+      overallScore: isLastQuestion ? nextOverallScore : 0,
+      overallFeedback: isLastQuestion ? nextOverallFeedback : updatedInterview.overallFeedback,
     });
   } catch (error) {
     console.error("Submit answer error:", error);
@@ -440,37 +473,61 @@ export const terminateInterview = async (req, res) => {
     const { id } = req.params;
     const { reason } = req.body || {};
 
-    const interview = await Interview.findOne({
+    const existingInterview = await Interview.findOne({
       _id: id,
       user: req.user._id,
-    });
+    }).lean();
 
-    if (!interview) {
+    if (!existingInterview) {
       return res.status(404).json({ message: "Interview session not found" });
     }
 
-    if (interview.status === "completed") {
+    if (existingInterview.status === "completed") {
       return res.status(400).json({ message: "This interview has already been completed" });
     }
 
     const resolvedReason =
       typeof reason === "string" && reason.trim() ? reason.trim() : "tab_switch";
 
-    interview.status = "in-progress";
-    interview.overallScore = 0;
-    interview.terminationReason = resolvedReason;
-    interview.overallFeedback =
+    const askedQuestions = (existingInterview.questions || []).filter(
+      (q) => q.candidateAnswer && q.candidateAnswer.trim() !== ""
+    );
+
+    const terminationFeedback =
       "Interview ended due to suspicious activity (repeated tab switching detected). Score: 0/100.";
 
-    await interview.save();
+    const updatedInterview = await Interview.findOneAndUpdate(
+      {
+        _id: id,
+        user: req.user._id,
+        status: { $ne: "completed" },
+      },
+      {
+        $set: {
+          status: "in-progress",
+          overallScore: 0,
+          terminationReason: resolvedReason,
+          overallFeedback: terminationFeedback,
+          questions: askedQuestions,
+          currentQuestionIndex: askedQuestions.length,
+        },
+      },
+      { new: true }
+    );
+
+    if (!updatedInterview) {
+      return res.status(400).json({ message: "This interview has already been completed" });
+    }
 
     return res.status(200).json({
       message: "Interview session terminated due to suspicious activity.",
-      interviewId: interview._id,
-      status: interview.status,
-      terminationReason: interview.terminationReason,
+      interviewId: updatedInterview._id,
+      status: updatedInterview.status,
+      terminationReason: updatedInterview.terminationReason,
       overallScore: 0,
-      overallFeedback: interview.overallFeedback,
+      overallFeedback: updatedInterview.overallFeedback,
+      questionsCount: updatedInterview.questions.length,
+      questions: updatedInterview.questions,
     });
   } catch (error) {
     console.error("Terminate interview error:", error);
@@ -548,6 +605,12 @@ export const getInterviewById = async (req, res) => {
         interview.terminationReason === "tab_switch"
           ? "Interview ended due to suspicious activity (repeated tab switching detected). Score: 0/100."
           : "Incomplete interview session (0/100). This session was abandoned or interrupted before completion.";
+
+      if (req.query.transcript === "true" || interview.terminationReason === "tab_switch") {
+        resultInterview.questions = (resultInterview.questions || []).filter(
+          (q) => q.candidateAnswer && q.candidateAnswer.trim() !== ""
+        );
+      }
     }
 
     return res.status(200).json({ interview: resultInterview });

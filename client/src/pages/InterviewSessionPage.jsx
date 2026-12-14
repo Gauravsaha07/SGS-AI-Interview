@@ -24,6 +24,8 @@ const InterviewSessionPage = () => {
   const [finalSummary, setFinalSummary] = useState(null);
   const [warningToast, setWarningToast] = useState(null);
   const [terminatedSummary, setTerminatedSummary] = useState(null);
+  const [isFinalizingTermination, setIsFinalizingTermination] = useState(false);
+  const [terminationError, setTerminationError] = useState("");
   const [redirectSeconds, setRedirectSeconds] = useState(null);
 
   const strikeCountRef = useRef(0);
@@ -44,6 +46,8 @@ const InterviewSessionPage = () => {
     isTerminatingRef.current = false;
     setWarningToast(null);
     setTerminatedSummary(null);
+    setIsFinalizingTermination(false);
+    setTerminationError("");
     setRedirectSeconds(null);
 
     const fetchInterview = async () => {
@@ -84,7 +88,9 @@ const InterviewSessionPage = () => {
       interview.status !== "completed" &&
       !interview.terminationReason &&
       !finalSummary &&
-      !terminatedSummary
+      !terminatedSummary &&
+      !isFinalizingTermination &&
+      !terminationError
   );
 
   const handleMicActivity = useCallback((phase) => {
@@ -112,34 +118,71 @@ const InterviewSessionPage = () => {
     }
   }, []);
 
+  const persistTabTermination = useCallback(async () => {
+    setIsFinalizingTermination(true);
+    setTerminationError("");
+
+    const maxAttempts = 3;
+    let lastError = null;
+
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        const res = await axios.post(`${API_URL}/interviews/${id}/terminate`, {
+          reason: "tab_switch",
+        });
+
+        setInterview((prev) =>
+          prev
+            ? {
+                ...prev,
+                status: res.data?.status || "in-progress",
+                terminationReason: res.data?.terminationReason || "tab_switch",
+                overallScore: 0,
+                overallFeedback:
+                  res.data?.overallFeedback ||
+                  "Interview ended due to suspicious activity (repeated tab switching detected). Score: 0/100.",
+                questions: Array.isArray(res.data?.questions)
+                  ? res.data.questions
+                  : prev.questions,
+              }
+            : prev
+        );
+
+        setIsFinalizingTermination(false);
+        setTerminatedSummary({
+          overallFeedback:
+            res.data?.overallFeedback ||
+            "Interview ended due to suspicious activity (repeated tab switching detected). Score: 0/100.",
+          fromReload: false,
+        });
+        return;
+      } catch (err) {
+        lastError = err;
+        const status = err.response?.status;
+        if (status && status < 500 && status !== 429) {
+          break;
+        }
+        if (attempt < maxAttempts) {
+          await new Promise((resolve) => setTimeout(resolve, attempt * 1000));
+        }
+      }
+    }
+
+    console.error("Terminate interview error:", lastError);
+    setIsFinalizingTermination(false);
+    setTerminationError(
+      lastError?.response?.data?.message ||
+        "We detected 3 tab switches and locked your session, but could not confirm saving the termination record with the server. Please click Retry to save."
+    );
+  }, [id]);
+
   const triggerTabTermination = useCallback(async () => {
     if (isTerminatingRef.current) return;
     isTerminatingRef.current = true;
     setWarningToast(null);
     setShowReviewModal(false);
-
-    const fallbackFeedback =
-      "Interview ended due to suspicious activity (repeated tab switching detected). Score: 0/100.";
-
-    setTerminatedSummary({
-      overallFeedback: fallbackFeedback,
-      fromReload: false,
-    });
-
-    try {
-      const res = await axios.post(`${API_URL}/interviews/${id}/terminate`, {
-        reason: "tab_switch",
-      });
-      if (res.data?.overallFeedback) {
-        setTerminatedSummary({
-          overallFeedback: res.data.overallFeedback,
-          fromReload: false,
-        });
-      }
-    } catch (err) {
-      console.error("Terminate interview error:", err);
-    }
-  }, [id]);
+    await persistTabTermination();
+  }, [persistTabTermination]);
 
   const handleStrikeDetection = useCallback(() => {
     if (isUnloadingRef.current || isTerminatingRef.current || isAwayRef.current) return;
@@ -317,9 +360,19 @@ const InterviewSessionPage = () => {
         answerText: answerText.trim(),
       });
 
-      const { aiReview, isLastQuestion, overallScore, overallFeedback, nextQuestionIndex } = res.data;
+      const { aiReview, isLastQuestion, overallScore, overallFeedback, nextQuestionIndex, nextQuestion } = res.data;
 
       if (isTerminatingRef.current) return;
+
+      if (!isLastQuestion && nextQuestion && typeof nextQuestionIndex === "number") {
+        setInterview((prev) => {
+          if (!prev || !Array.isArray(prev.questions)) return prev;
+          const updatedQuestions = prev.questions.map((qItem, qIdx) =>
+            qIdx === nextQuestionIndex ? { ...qItem, ...nextQuestion } : qItem
+          );
+          return { ...prev, questions: updatedQuestions };
+        });
+      }
 
       setReviewData(aiReview);
       setShowReviewModal(true);
@@ -374,6 +427,51 @@ const InterviewSessionPage = () => {
         <Link to="/dashboard" className="inline-block px-5 py-2.5 bg-stone-900 hover:bg-blue-600 text-white rounded-xl text-xs font-semibold transition-colors">
           Return to Dashboard
         </Link>
+      </div>
+    );
+  }
+
+  if (isFinalizingTermination) {
+    return (
+      <div className="flex-1 flex items-center justify-center p-8 text-stone-600">
+        <div className="max-w-md w-full bg-white p-8 rounded-2xl border border-rose-200/90 shadow-sm text-center space-y-4">
+          <div className="w-12 h-12 rounded-full border-4 border-rose-600 border-t-transparent animate-spin mx-auto"></div>
+          <h2 className="text-lg font-extrabold text-stone-950">
+            Ending Interview — Saving Session Record...
+          </h2>
+          <p className="text-xs text-stone-600 leading-relaxed">
+            Repeated tab switching detected. Please wait a moment while we finalize your session transcript before redirecting.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (terminationError) {
+    return (
+      <div className="max-w-xl mx-auto my-12 p-8 bg-white rounded-2xl border border-rose-200/90 shadow-sm text-center space-y-5">
+        <ShieldAlert className="w-12 h-12 text-rose-600 mx-auto" />
+        <div className="space-y-2">
+          <h2 className="text-xl font-bold text-stone-950">
+            Interview Ended — Confirmation Pending
+          </h2>
+          <p className="text-xs text-stone-600 leading-relaxed">{terminationError}</p>
+        </div>
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+          <button
+            type="button"
+            onClick={persistTabTermination}
+            className="w-full sm:w-auto px-6 py-3 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-semibold transition-colors"
+          >
+            Retry Ending Session
+          </button>
+          <Link
+            to="/dashboard"
+            className="w-full sm:w-auto px-6 py-3 bg-white hover:bg-stone-100 text-stone-800 border border-stone-200/90 rounded-xl text-xs font-semibold transition-colors"
+          >
+            Return to Dashboard
+          </Link>
+        </div>
       </div>
     );
   }

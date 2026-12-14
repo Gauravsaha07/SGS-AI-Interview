@@ -32,7 +32,7 @@ const InterviewHistoryPage = () => {
     }
 
     try {
-      const res = await axios.get(`${API_URL}/interviews/${id}`);
+      const res = await axios.get(`${API_URL}/interviews/${id}?transcript=true`);
       setSelectedInterview(res.data.interview);
     } catch (err) {
       console.error("Load transcript error:", err);
@@ -181,14 +181,21 @@ const InterviewHistoryPage = () => {
                       </div>
                     </div>
 
-                    {selectedInterview.questions.length === 0 ? (
-                      <div className="p-6 text-center text-stone-500 text-xs italic bg-white rounded-xl border border-stone-200/90">
-                        No questions were answered during this session.
-                      </div>
-                    ) : (
-                      <div className="space-y-6 font-mono text-xs">
-                        {selectedInterview.questions.map((q, idx) => {
-                          const num = String(idx + 1).padStart(2, "0");
+                    {(() => {
+                      const transcriptQuestions = isCompleted
+                        ? selectedInterview.questions || []
+                        : (selectedInterview.questions || []).filter(
+                            (q) => q.candidateAnswer && q.candidateAnswer.trim() !== ""
+                          );
+
+                      return transcriptQuestions.length === 0 ? (
+                        <div className="p-6 text-center text-stone-500 text-xs italic bg-white rounded-xl border border-stone-200/90">
+                          No questions were answered during this session.
+                        </div>
+                      ) : (
+                        <div className="space-y-6 font-mono text-xs">
+                          {transcriptQuestions.map((q, idx) => {
+                            const num = String(idx + 1).padStart(2, "0");
 
                           return (
                             <div key={idx} className="p-6 rounded-2xl bg-white border border-stone-200/90 shadow-sm space-y-4">
@@ -261,8 +268,9 @@ const InterviewHistoryPage = () => {
                             </div>
                           );
                         })}
-                      </div>
-                    )}
+                        </div>
+                      );
+                    })()}
 
                   </div>
                 )}
