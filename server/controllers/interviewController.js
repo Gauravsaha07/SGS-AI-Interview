@@ -22,6 +22,7 @@ const SETUP_JOB_FIELDS = [
   "Education & Teaching",
   "Agriculture",
   "Architecture",
+  "Law",
 ];
 
 const SETUP_EXPERIENCE_LEVELS = [

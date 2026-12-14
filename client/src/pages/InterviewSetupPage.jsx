@@ -16,6 +16,7 @@ const JOB_FIELDS = [
   "Education & Teaching",
   "Agriculture",
   "Architecture",
+  "Law",
 ];
 
 const EXPERIENCE_LEVELS = [
