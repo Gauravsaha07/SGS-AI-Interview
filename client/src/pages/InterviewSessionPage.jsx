@@ -122,7 +122,7 @@ const InterviewSessionPage = () => {
     setIsFinalizingTermination(true);
     setTerminationError("");
 
-    const retryDelays = [1500, 3000, 5000];
+    const retryDelays = [2000, 4000, 6000, 8000];
     const maxAttempts = retryDelays.length + 1;
     let lastError = null;
 
