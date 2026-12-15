@@ -128,10 +128,17 @@ const InterviewSessionPage = () => {
 
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       try {
+        console.log(
+          `[TERMINATE-CLIENT] Sending POST ${API_URL}/interviews/${id}/terminate (attempt ${attempt}/${maxAttempts}) at ${new Date().toISOString()}`
+        );
         const res = await axios.post(
           `${API_URL}/interviews/${id}/terminate`,
           { reason: "tab_switch" },
           { timeout: 65000 }
+        );
+        console.log(
+          `[TERMINATE-CLIENT] Termination API call resolved for interviewId=${id} (status=${res.status}) at ${new Date().toISOString()}:`,
+          res.data
         );
 
         const confirmedFeedback =
@@ -162,6 +169,17 @@ const InterviewSessionPage = () => {
       } catch (err) {
         lastError = err;
         const status = err.response?.status;
+        const errorType =
+          err.code === "ECONNABORTED" ||
+          String(err.message || "").toLowerCase().includes("timeout")
+            ? "TIMEOUT"
+            : !err.response
+            ? "NETWORK_ERROR"
+            : `HTTP_ERROR_${status}`;
+        console.log(
+          `[TERMINATE-CLIENT] Termination API call failed (${errorType}) on attempt ${attempt}/${maxAttempts} for interviewId=${id} at ${new Date().toISOString()}:`,
+          err
+        );
         if (status && status < 500 && status !== 429) {
           break;
         }
@@ -218,9 +236,12 @@ const InterviewSessionPage = () => {
           "Final warning: switching tabs one more time will immediately end this interview.",
       });
     } else {
+      console.log(
+        `[TERMINATE-CLIENT] 3rd strike detected for interviewId=${id} at ${new Date().toISOString()} — initiating termination call`
+      );
       triggerTabTermination();
     }
-  }, [triggerTabTermination]);
+  }, [id, triggerTabTermination]);
 
   useEffect(() => {
     if (!isSessionActive) return;

@@ -469,6 +469,9 @@ export const submitAnswer = async (req, res) => {
  * @access  Private (Candidate)
  */
 export const terminateInterview = async (req, res) => {
+  console.log(
+    `[TERMINATE] Request received for interviewId=${req.params?.id} at ${new Date().toISOString()}`
+  );
   try {
     const { id } = req.params;
     const { reason } = req.body || {};
@@ -496,6 +499,10 @@ export const terminateInterview = async (req, res) => {
     const terminationFeedback =
       "Interview ended due to suspicious activity (repeated tab switching detected). Score: 0/100.";
 
+    console.log(
+      `[TERMINATE] About to write to DB for interviewId=${id} (reason=${resolvedReason}, trimmedQuestions=${askedQuestions.length}, score=0) at ${new Date().toISOString()}`
+    );
+
     const updatedInterview = await Interview.findOneAndUpdate(
       {
         _id: id,
@@ -519,6 +526,10 @@ export const terminateInterview = async (req, res) => {
       return res.status(400).json({ message: "This interview has already been completed" });
     }
 
+    console.log(
+      `[TERMINATE] DB write succeeded for interviewId=${updatedInterview._id} (terminationReason=${updatedInterview.terminationReason}, questionsCount=${updatedInterview.questions.length}) at ${new Date().toISOString()}`
+    );
+
     return res.status(200).json({
       message: "Interview session terminated due to suspicious activity.",
       interviewId: updatedInterview._id,
@@ -530,7 +541,10 @@ export const terminateInterview = async (req, res) => {
       questions: updatedInterview.questions,
     });
   } catch (error) {
-    console.error("Terminate interview error:", error);
+    console.error(
+      `[TERMINATE] Error terminating interviewId=${req.params?.id} at ${new Date().toISOString()}:`,
+      error
+    );
     return res.status(500).json({ message: error.message || "Server Error" });
   }
 };
